@@ -182,7 +182,7 @@ async function load(reset) {
         if (mySeq !== seq) return;
         page = data.page;
         totalPages = data.totalPages;
-        grid.insertAdjacentHTML('beforeend', (data.results || []).map(card).join(''));
+        grid.insertAdjacentHTML('beforeend', (data.results || []).map(m => card(m)).join(''));
         // A page can come back thin after filtering out titles not on our services; keep going.
         if (grid.children.length < 10 && page < totalPages) { loading = false; return load(false); }
         statusEl.textContent = grid.children.length ? '' : 'Nothing found for that combination.';
@@ -206,7 +206,7 @@ async function runSearch(q) {
     try {
         const { results } = await searchMovies(q);
         if (mySeq !== seq) return;
-        grid.innerHTML = (results || []).map(card).join('');
+        grid.innerHTML = (results || []).map(m => card(m)).join('');
         statusEl.textContent = results && results.length
             ? `Results for "${q}" (only movies we can stream, rent or buy)`
             : `No streamable movies found for "${q}".`;
