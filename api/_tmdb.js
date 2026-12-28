@@ -71,10 +71,10 @@ function certificationFrom(releaseDates) {
 }
 
 const FLAG_RULES = [
-    { flag: 'Sex & nudity', match: /\b(sex|sexual|sexuality|sex scene|nudity|nude|naked|erotic|erotica|softcore|stripper|strip club|striptease|prostitut\w*|orgy|threesome|pornograph\w*|lingerie|sex worker)\b/i },
+    { flag: 'Sex & nudity', match: /\b(sex|sexy|sexual\w*|sex scene|nudity|nude|naked|topless|erotic\w*|softcore|sensual\w*|seduction|stripper|stripping|strip club|striptease|prostitut\w*|escort|brothel|orgy|threesome|pornograph\w*|porn|lingerie|sex worker|bdsm|sadomasochism|spanking|fetish\w*|kink\w*|perversion|voyeur\w*|one night stand|casual sex|swinger\w*)\b/i },
     { flag: 'Sexual violence', match: /\b(rape|sexual assault|sexual abuse|sexual violence|molestation)\b/i },
-    { flag: 'Strong violence or gore', match: /\b(gore|gory|graphic violence|torture|brutality|massacre|splatter|dismemberment|decapitation|bloody violence|ultraviolence|extreme violence|mutilation|cannibal\w*)\b/i },
-    { flag: 'Drug use', match: /\b(drug use|drugs|drug addiction|cocaine|heroin|meth|methamphetamine|overdose|drug dealer|drug abuse|marijuana)\b/i },
+    { flag: 'Strong violence or gore', match: /\b(gore|gory|graphic violence|torture|brutality|brutal|massacre|splatter|slasher|dismemberment|decapitation|bloody violence|ultraviolence|extreme violence|mutilation|cannibal\w*|serial killer|body horror)\b/i },
+    { flag: 'Drug use', match: /\b(drug use|drugs|drug addiction|drug addict|cocaine|heroin|meth|methamphetamine|overdose|drug dealer|drug abuse|drug trafficking|marijuana|lsd|psychedelic\w*)\b/i },
     { flag: 'Strong language', match: /\b(profanity|swearing|foul language|vulgarity)\b/i },
     { flag: 'Suicide or self-harm', match: /\b(suicide|self harm|self-harm)\b/i },
 ];

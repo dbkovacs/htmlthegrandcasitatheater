@@ -54,6 +54,10 @@ export function contentNotes(m, { long = false } = {}) {
     if (flags.length) {
         return `<p class="text-xs text-red-300 mt-1"><span class="font-semibold">Heads-up:</span> ${flags.map(esc).join(', ')}.${guide}</p>`;
     }
+    // An R/NC-17 movie with no tags is NOT a clean bill of health: say so.
+    if (isAdultRating(m.certification)) {
+        return `<p class="text-xs text-amber-300 mt-1">Rated ${esc(m.certification)}: no details tagged, so check before picking.${guide}</p>`;
+    }
     return long
         ? `<p class="text-xs text-gray-400 mt-1">No content warnings tagged. Tags can be incomplete.${guide}</p>`
         : (guide ? `<p class="text-xs text-gray-400 mt-1">${guide.trim()}</p>` : '');
