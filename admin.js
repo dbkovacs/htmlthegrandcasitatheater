@@ -5,6 +5,7 @@
 */
 
 // --- ADD THIS AT THE TOP ---
+import { isAdminAccount } from './admin-auth.js';
 import { db, storage, auth } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 // --- END ADD ---
@@ -24,10 +25,6 @@ const homepageModeDescription = document.getElementById('homepage-mode-descripti
 // --- ADD THIS AUTH GUARD ---
 const logoutButton = document.getElementById('logout-button');
 
-// VVV YOU MUST EDIT THIS LIST VVV
-// This list controls who can access the admin panel.
-const ADMIN_EMAILS = ['dbkovacs@gmail.com'];
-// ^^^ YOU MUST EDIT THIS LIST ^^^
 
 function checkAuth() {
     onAuthStateChanged(auth, (user) => {
@@ -37,19 +34,15 @@ function checkAuth() {
             window.location.href = 'login.html';
         } else {
             // User is signed in. NOW, check if they are an admin.
-            if (ADMIN_EMAILS.includes(user.email)) {
-                // User is an authorized admin
-                console.log("Admin user authenticated:", user.email);
-                // Initialize the page *after* auth is confirmed
-                initializePage();
-            } else {
-                // User is signed in but NOT an admin.
-                console.warn(`Unauthorized user signed in: ${user.email}. Signing out.`);
-                signOut(auth).then(() => {
-                    // Redirect to login with an error message
-                    window.location.href = 'login.html?error=auth';
-                });
-            }
+            isAdminAccount(user).then((ok) => {
+                if (ok) {
+                    // The database confirmed admin access
+                    initializePage();
+                } else {
+                    console.warn('Signed-in account is not an admin. Signing out.');
+                    signOut(auth).then(() => { window.location.href = 'login.html?error=auth'; });
+                }
+            });
         }
     });
 }

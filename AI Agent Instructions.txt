@@ -62,7 +62,7 @@ User Interface: The UI renders dynamically and correctly across all pages.
 
 Build Timestamp: The build timestamp in the footer of all pages is always current.
 
-Authentication: Public pages (index.html, auction.html, santa-signup.html, etc.) use anonymous sign-in. Admin pages (admin.html, admin_auction.html) require Google Sign-In and are restricted by the ADMIN_EMAILS list.
+Authentication: Public pages (index.html, auction.html, santa-signup.html, etc.) use anonymous sign-in. Admin pages (admin.html, admin_auction.html, admin_santa.html, admin_survey.html) require Google Sign-In. Admin access is decided only by isAdmin() in the Firestore rules; the page code (admin-auth.js) checks it with an admin-only read. Never put an admin email address in page code.
 
 IDENTITY & ROLE
 

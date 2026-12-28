@@ -2,16 +2,13 @@
 // This is the ADMIN-FACING script for admin_auction.html
 // This code was copied from your 'auction.js' file, as it was more complete.
 
+import { isAdminAccount } from './admin-auth.js';
 import { db, storage, auth } from './firebase-config.js';
 import { collection, addDoc, onSnapshot, orderBy, doc, getDoc, getDocs, deleteDoc, serverTimestamp, Timestamp, runTransaction, query, where, updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { ref, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js"; // Added deleteObject
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 
-// VVV YOU MUST EDIT THIS LIST VVV
-// This list controls who can access the admin panel.
-const ADMIN_EMAILS = ['dbkovacs@gmail.com'];
-// ^^^ YOU MUST EDIT THIS LIST ^^^
 
 // Authentication Guard
 function checkAuth() {
@@ -20,16 +17,15 @@ function checkAuth() {
             console.log("No user signed in. Redirecting to login.");
             window.location.href = 'login.html';
         } else {
-            if (!ADMIN_EMAILS.includes(user.email)) {
-                console.warn(`Unauthorized user signed in: ${user.email}. Signing out.`);
-                signOut(auth).then(() => {
-                    window.location.href = 'login.html?error=auth';
-                });
-            } else {
-                console.log("Admin user authenticated:", user.email);
-                // Initialize page only after auth confirmed
-                initializeAuctionAdminPage();
-            }
+            isAdminAccount(user).then((ok) => {
+                if (!ok) {
+                    console.warn('Signed-in account is not an admin. Signing out.');
+                    signOut(auth).then(() => { window.location.href = 'login.html?error=auth'; });
+                } else {
+                    // Initialize page only after the database confirms admin access
+                    initializeAuctionAdminPage();
+                }
+            });
         }
     });
 }

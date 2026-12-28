@@ -30,7 +30,7 @@ function clearPick() {
 
 function renderResults(results) {
     lastResults = results;
-    if (!results.length) { searchResults.innerHTML = '<p class="text-sm text-gray-400">No matches. You can still type the title below.</p>'; return; }
+    if (!results.length) { searchResults.innerHTML = '<p class="text-sm text-gray-400">No streamable matches. Movies that can\'t be streamed, rented or bought right now are hidden.</p>'; return; }
     searchResults.innerHTML = results.map(m => `
         <button type="button" data-id="${m.id}" class="pick-btn w-full text-left flex gap-3 items-start bg-black/30 hover:bg-black/50 border border-yellow-300/10 hover:border-yellow-300/40 rounded-lg p-2 transition">
             <div class="relative flex-shrink-0">${posterImg(m.poster, m.title)}${historyRibbon(historyFor(m, history), () => '')}</div>
@@ -48,6 +48,12 @@ async function pickMovie(id) {
     selectedBox.innerHTML = '<p class="text-sm text-gray-400">Loading movie details...</p>';
     try {
         const d = await movieDetails(id);
+        if (howWeWatch(d.availability) === 'unavailable') {
+            pickedMovie = null;
+            movieTitleInput.value = '';
+            selectedBox.innerHTML = `<p class="text-sm text-red-300">"${esc(d.title)}" isn't available to stream, rent or buy right now, so it can't be suggested. Please pick another movie.</p>`;
+            return;
+        }
         pickedMovie = d;
         movieTitleInput.value = d.title;
         searchInput.value = '';
@@ -92,7 +98,7 @@ if (searchInput) {
                 if (seq === searchSeq) renderResults(results || []);
             } catch (err) {
                 console.error(err);
-                if (seq === searchSeq) searchResults.innerHTML = '<p class="text-sm text-red-400">Movie search is unavailable right now. You can still type the title below.</p>';
+                if (seq === searchSeq) searchResults.innerHTML = '<p class="text-sm text-red-400">Movie search is unavailable right now. Please try again in a few minutes.</p>';
             }
         }, 350);
     });
@@ -217,6 +223,13 @@ if (form) {
     form.addEventListener('submit', async function(e) {
         e.preventDefault();
         
+        if (!pickedMovie || pickedMovie.title !== movieTitleInput.value) {
+            responseMessage.textContent = 'Please find your movie with the search box and tap it, so we can check it can be streamed.';
+            responseMessage.classList.add('text-red-400');
+            searchInput.focus();
+            return;
+        }
+
         submitButton.disabled = true;
         submitButton.textContent = 'Submitting...';
         responseMessage.textContent = '';

@@ -1,12 +1,10 @@
 /* /admin_survey.js */
+import { isAdminAccount } from './admin-auth.js';
 import { db, auth } from './firebase-config.js';
 import { collection, onSnapshot, doc, deleteDoc, updateDoc, query, where, arrayUnion, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { tallyByDay, bestSingleNight, bestPairs, summary, dayLabel } from './survey-math.js';
 
-// VVV YOU MUST EDIT THIS LIST VVV
-const ADMIN_EMAILS = ['dbkovacs@gmail.com'];
-// ^^^ YOU MUST EDIT THIS LIST ^^^
 
 const el = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -141,11 +139,10 @@ function initializePage() {
 
 onAuthStateChanged(auth, (user) => {
     if (!user || user.isAnonymous) { window.location.href = 'login.html'; return; }
-    if (!ADMIN_EMAILS.includes(user.email)) {
-        signOut(auth).then(() => { window.location.href = 'login.html?error=auth'; });
-        return;
-    }
-    initializePage();
+    isAdminAccount(user).then((ok) => {
+        if (!ok) { signOut(auth).then(() => { window.location.href = 'login.html?error=auth'; }); return; }
+        initializePage();
+    });
 });
 
 el('logout-button').addEventListener('click', () => signOut(auth));

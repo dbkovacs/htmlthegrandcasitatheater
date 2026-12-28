@@ -47,10 +47,22 @@ export function ratingMeaning(cert) {
     return (RATING_INFO[cert] && RATING_INFO[cert].meaning) || 'No US rating on file. Check the Parents Guide.';
 }
 
+// Small rating icon: a bordered tile with "RATED" over the rating, colored by how mature it is.
+const ICON_STYLE = {
+    'G': ['#15803d', '#dcfce7'], 'PG': ['#166534', '#bbf7d0'], 'PG-13': ['#d97706', '#fef3c7'],
+    'R': ['#b91c1c', '#fee2e2'], 'NC-17': ['#450a0a', '#fecaca'],
+};
+export function ratingIcon(cert) {
+    const [bg, fg] = ICON_STYLE[cert] || ['#4b5563', '#e5e7eb'];
+    const label = cert || 'NR';
+    const title = cert ? `Rated ${cert}: ${ratingMeaning(cert)}` : 'Not rated';
+    return `<span class="inline-flex flex-col items-center justify-center align-middle leading-none rounded-[3px] px-1 py-[2px] mr-1" style="background:${bg};color:${fg};border:1.5px solid ${fg};min-width:2.1rem" title="${esc(title)}" aria-label="${esc(title)}"><span style="font-size:6px;letter-spacing:.08em;font-weight:700">RATED</span><span style="font-size:11px;font-weight:900;letter-spacing:.02em">${esc(label)}</span></span>`;
+}
+
 // Content heads-up line (from TMDB's community tags, not the official MPA reason).
 export function contentNotes(m, { long = false } = {}) {
     const flags = [...(m.ratingDescriptors || []), ...(m.contentFlags || [])];
-    const guide = m.imdbId ? ` <a href="https://www.imdb.com/title/${esc(m.imdbId)}/parentalguide" target="_blank" rel="noopener" class="underline hover:text-yellow-300">Parents Guide</a>` : '';
+    const guide = m.imdbId ? ` <span class="inline-flex items-center whitespace-nowrap">${ratingIcon(m.certification)}<a href="https://www.imdb.com/title/${esc(m.imdbId)}/parentalguide" target="_blank" rel="noopener" class="underline hover:text-yellow-300">Parents Guide</a></span>` : (m.certification ? ` ${ratingIcon(m.certification)}` : '');
     if (flags.length) {
         return `<p class="text-xs text-red-300 mt-1"><span class="font-semibold">Heads-up:</span> ${flags.map(esc).join(', ')}.${guide}</p>`;
     }

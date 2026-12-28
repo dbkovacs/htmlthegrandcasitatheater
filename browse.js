@@ -151,7 +151,9 @@ async function runSearch(q) {
         const { results } = await searchMovies(q);
         if (mySeq !== seq) return;
         grid.innerHTML = (results || []).map(card).join('');
-        statusEl.textContent = results && results.length ? `Results for "${q}"` : `No movies found for "${q}".`;
+        statusEl.textContent = results && results.length
+            ? `Results for "${q}" (only movies we can stream, rent or buy)`
+            : `No streamable movies found for "${q}".`;
     } catch (err) {
         console.error(err);
         if (mySeq === seq) statusEl.textContent = 'Search is unavailable right now. Please try again later.';
