@@ -12,8 +12,8 @@ export async function getJSON(url) {
 
 export const searchMovies = (q) => getJSON(`/api/movie-search?q=${encodeURIComponent(q)}`);
 export const movieDetails = (id) => getJSON(`/api/movie-details?id=${encodeURIComponent(id)}`);
-export const onOurServices = ({ page = 1, genre = '', service = '' } = {}) =>
-    getJSON(`/api/on-our-services?page=${page}&genre=${encodeURIComponent(genre)}&service=${encodeURIComponent(service)}`);
+export const onOurServices = ({ page = 1, genre = '', service = '', year = '', sort = '' } = {}) =>
+    getJSON(`/api/on-our-services?page=${page}&genre=${encodeURIComponent(genre)}&service=${encodeURIComponent(service)}&year=${encodeURIComponent(year)}&sort=${encodeURIComponent(sort)}`);
 
 // Colored tags: green = included with a subscription we pay for, amber = rent, gray = buy only.
 export function availabilityTags(a) {

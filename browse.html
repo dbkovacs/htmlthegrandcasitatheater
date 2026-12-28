@@ -26,7 +26,24 @@
             <p class="text-xl text-gray-300 mt-2">Movies included with our streaming services. Find one you like and suggest it!</p>
         </header>
 
-        <div class="flex flex-wrap gap-3 justify-center mb-6">
+        <style>
+            .chip { border: 1px solid rgba(252,211,77,.35); background: rgba(0,0,0,.35); border-radius: 9999px; padding: .4rem .9rem; font-size: .85rem; transition: all .15s; }
+            .chip:hover { border-color: #fcd34d; }
+            .chip.active { background: #fcd34d; color: #1a0000; border-color: #fcd34d; font-weight: 700; }
+        </style>
+        <div class="max-w-xl mx-auto mb-4">
+            <input type="search" id="search" autocomplete="off" placeholder="Search any movie..."
+                class="w-full bg-black/40 border border-yellow-300/30 text-white rounded-lg p-3 focus:ring-2 focus:ring-yellow-300 focus:border-yellow-300 transition">
+            <p class="text-xs text-gray-400 mt-1 text-center">Searches every movie, not just our services. Tags show where it's included, or if it needs to be rented.</p>
+        </div>
+        <div id="browse-controls">
+            <div class="flex flex-wrap gap-2 justify-center mb-3">
+                <button type="button" class="chip sort-chip active" data-sort="">Popular</button>
+                <button type="button" class="chip sort-chip" data-sort="newest">Recently Added</button>
+                <span class="w-px bg-yellow-300/20 mx-1"></span>
+                <span id="year-chips" class="flex flex-wrap gap-2"></span>
+            </div>
+            <div class="flex flex-wrap gap-3 justify-center mb-6">
             <select id="service" class="bg-black/40 border border-yellow-300/30 text-white rounded-lg p-2">
                 <option value="">All our services</option>
                 <option value="netflix">Netflix</option>
@@ -58,9 +75,10 @@
                 <option value="10752">War</option>
                 <option value="37">Western</option>
             </select>
-            <a href="signups.html" class="btn-velvet text-sm py-2 px-4">Search Any Movie</a>
         </div>
 
+            <p class="text-xs text-gray-500 text-center -mt-4 mb-6">"Recently Added" shows the newest releases now streaming on our services.</p>
+        </div>
         <p id="status" class="text-center text-gray-400 mb-4"></p>
         <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
         <div class="text-center mt-8">

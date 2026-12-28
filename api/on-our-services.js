@@ -9,6 +9,10 @@ module.exports = async (req, res) => {
         const page = Math.min(Math.max(parseInt(qs.page, 10) || 1, 1), 20);
         const genre = /^\d+$/.test(qs.genre || '') ? qs.genre : '';
         const service = /^[a-z]+$/.test(qs.service || '') ? qs.service : '';
+        const year = /^(19|20)\d{2}$/.test(qs.year || '') ? qs.year : '';
+        // "newest" = most recently released first (TMDB has no "date added to a service").
+        const newest = qs.sort === 'newest';
+        const today = new Date().toISOString().slice(0, 10);
         const ids = await ourProviderIds(service);
         if (!ids.length) return send(res, 200, { page, totalPages: 0, results: [] }, 3600);
 
@@ -17,8 +21,11 @@ module.exports = async (req, res) => {
             with_watch_providers: ids.join('|'),
             with_watch_monetization_types: 'flatrate|free|ads',
             with_genres: genre,
-            sort_by: 'popularity.desc',
-            'vote_count.gte': '150',
+            primary_release_year: year,
+            sort_by: newest ? 'primary_release_date.desc' : 'popularity.desc',
+            'primary_release_date.lte': newest ? today : '',
+            // Fewer votes needed for brand-new or single-year lists, which haven't piled up ratings yet.
+            'vote_count.gte': newest || year ? '25' : '150',
             include_adult: 'false',
             language: 'en-US',
             page: String(page),
