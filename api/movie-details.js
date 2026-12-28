@@ -23,6 +23,7 @@ module.exports = async (req, res) => {
             certification: cert.certification,
             ratingDescriptors: cert.descriptors,
             contentFlags: contentFlags(m.keywords),
+            keywords: ((m.keywords && m.keywords.keywords) || []).map(k => k.name),
             imdbId: (m.external_ids && m.external_ids.imdb_id) || m.imdb_id || null,
             trailerLink: trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
             availability: summarizeProviders(providers),
