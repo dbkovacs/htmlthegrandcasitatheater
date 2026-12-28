@@ -187,8 +187,13 @@ function renderCurrentMovie(movie) {
     mainContent.classList.remove('hidden');
     moviePoster.src = movie.posterURL || `https://placehold.co/600x900/1a0000/ffca28?text=${encodeURIComponent(movie.movieTitle)}`;
     moviePoster.alt = movie.movieTitle || 'Movie Poster';
-    inviterName.textContent = movie.hostName || 'Your Host';
-    inviterComment.textContent = movie.greeting || 'Enjoy the show!';
+    // New-style nights are picked by the family; older ones had a host with a greeting.
+    const inviteLabel = inviterName.previousElementSibling;
+    if (inviteLabel) inviteLabel.textContent = movie.pickedBy ? 'Picked By' : "You're Invited By";
+    inviterName.textContent = movie.pickedBy || movie.hostName || 'The Grand Casita Theater';
+    inviterComment.textContent = movie.greeting || '';
+    const greetingBox = inviterComment.parentElement;
+    if (greetingBox) greetingBox.style.display = movie.greeting ? '' : 'none';
     movieTitle.textContent = movie.movieTitle || 'Movie Title';
     movieTagline.textContent = movie.movieTagline || '';
 
@@ -196,7 +201,7 @@ function renderCurrentMovie(movie) {
     eventDateDisplay.textContent = date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
     eventTimeDoors.textContent = "Doors Open 5:30pm";
-    eventTimeMovie.textContent = "Movie Starts 6:30pm";
+    eventTimeMovie.textContent = "Movie Starts 6:30pm" + (movie.thermostat ? ` | Theater set to ${movie.thermostat}\u00B0F` : '');
 
 
     if (movie.isAdultsOnly) {
@@ -297,7 +302,7 @@ function renderComingSoon(upcomingMovies, pendingMovies) {
                         <p class="text-sm font-bold text-yellow-300/80 mt-2">Pending Scheduling</p>
                     </div>
                     <div>
-                        <p class="text-xs text-gray-400">Submitted by</p>
+                        <p class="text-xs text-gray-400">Suggested by</p>
                         <p class="text-base text-gray-300 font-semibold">${movie.hostName}</p>
                     </div>
                 </div>
@@ -306,11 +311,11 @@ function renderComingSoon(upcomingMovies, pendingMovies) {
     `).join('');
 
     const pickMovieHtml = `
-        <a href="signups.html" class="bg-brand-card p-3 rounded-lg shadow-lg border-2 border-yellow-300/10 text-center hover:border-yellow-300/50 transition-colors flex flex-col items-center justify-center aspect-[2/3]">
+        <a href="browse.html" class="bg-brand-card p-3 rounded-lg shadow-lg border-2 border-yellow-300/10 text-center hover:border-yellow-300/50 transition-colors flex flex-col items-center justify-center aspect-[2/3]">
             <div class="flex flex-col items-center justify-center text-center p-4 border-4 border-dashed border-yellow-300/20 rounded-lg h-full w-full hover:border-yellow-300/50 transition-colors">
                  <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-yellow-300/50 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
                 <h3 class="font-cinzel text-lg font-bold text-brand-gold">Pick A Movie</h3>
-                <p class="text-xs text-gray-400 mt-1">Have a suggestion? <br>Submit it here!</p>
+                <p class="text-xs text-gray-400 mt-1">Pick up to 5 <br>movies you'd like to see</p>
             </div>
         </a>
     `;

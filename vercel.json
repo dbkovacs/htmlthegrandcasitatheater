@@ -1,5 +1,19 @@
 {
   "redirects": [
-    { "source": "/", "destination": "/survey.html", "permanent": false }
+    {
+      "source": "/",
+      "destination": "/survey.html",
+      "permanent": false
+    },
+    {
+      "source": "/signups.html",
+      "destination": "/browse.html?view=suggested",
+      "permanent": false
+    },
+    {
+      "source": "/signups",
+      "destination": "/browse.html?view=suggested",
+      "permanent": false
+    }
   ]
 }

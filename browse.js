@@ -1,12 +1,14 @@
 /* /browse.js */
 import { onOurServices, searchMovies, movieDetails, availabilityTags, posterImg, esc, ratingBadge, contentNotes, historyRibbon } from './movie-lookup.js';
-import { toggleVote, myVotes } from './movie-votes.js';
+import { pick, unpick, loadFans, namesFor, myPicks, me, forgetName, MAX_PICKS } from './picks.js';
 import { loadHistory, historyFor, fmtDate } from './movie-history.js';
-import { db, auth } from './firebase-config.js';
-import { doc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { auth } from './firebase-config.js';
+import { onAuthStateChanged, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 let myUid = null;
-onAuthStateChanged(auth, (u) => { myUid = u ? u.uid : null; });
+let fans = {};               // picks per suggestion: { docId: [{ uid, firstName }] }
+const cardData = new Map(); // movies on screen, by TMDB id
+onAuthStateChanged(auth, (u) => { myUid = u ? u.uid : null; if (fansReady) redraw(); });
+let fansReady = false;
 
 const grid = document.getElementById('grid');
 const statusEl = document.getElementById('status');
@@ -40,41 +42,61 @@ function withOfficial(m) {
     return e ? { ...m, mpaReason: e.mpaReason } : m;
 }
 
-function card(m) {
+// The open suggestion for this movie, if any (a watched movie can be suggested again).
+function pendingFor(m) { return historyFor(m, history.filter(e => e.status === 'pending')); }
+
+function card(m, forcedPend = null) {
     m = withOfficial(m);
+    if (m.id) cardData.set(String(m.id), m);
     const h = historyFor(m, history);
+    const pend = forcedPend || pendingFor(m);
+    if (pend) pend.by = namesFor(fans[pend.docId]) || null;
+    if (h && h.status === 'suggested' && pend) h.by = pend.by;
     return `
-        <div class="bg-brand-card rounded-lg border-2 ${h && h.status === 'watched' ? 'border-red-700/40 opacity-80' : 'border-yellow-300/10'} hover:border-yellow-300/40 hover:opacity-100 transition p-2 flex flex-col">
+        <div class="bg-brand-card rounded-lg border-2 ${h && h.status === 'watched' ? 'border-red-700/40 opacity-80' : h && h.status === 'suggested' ? 'border-amber-500/30' : 'border-yellow-300/10'} hover:border-yellow-300/40 hover:opacity-100 transition p-2 flex flex-col">
             <div class="relative">${posterImg(m.poster, m.title, 'w-full aspect-[2/3] h-auto')}${historyRibbon(h, fmtDate)}</div>
-            <p class="font-cinzel text-brand-gold mt-2 leading-tight">${esc(m.title)}</p>
-            <p class="text-xs text-gray-400 flex items-center gap-1.5 flex-wrap">${ratingBadge(m.certification)}<span>${[m.year, m.rating ? m.rating + '/10' : null].filter(Boolean).map(esc).join(' | ')}</span></p>
-            ${availabilityTags(m.availability)}
-            ${contentNotes(m)}
-            <p class="text-xs text-gray-400 mt-2 line-clamp-3" title="${esc(m.overview)}">${esc(m.overview)}</p>
-            <a href="signups.html?tmdb=${encodeURIComponent(m.id)}" class="btn-velvet primary text-xs py-1 px-2 text-center block" style="margin-top:auto;padding-top:.35rem">${h && h.status === 'watched' ? 'Suggest Again' : 'Suggest This'}</a>
-        </div>`;
-}
-
-// --- Suggested: pending suggestions from the family, with a Vote button ---
-function voteButton(docId) {
-    const voted = myVotes().has(docId);
-    return `<button type="button" class="vote-btn btn-velvet ${voted ? '' : 'primary'} text-xs py-1 px-2 w-full" data-id="${esc(docId)}" style="margin-top:auto">${voted ? 'Voted &#10003; (tap to undo)' : 'Vote for This'}</button>`;
-}
-
-function suggestedCard(m, e) {
-    return `
-        <div class="bg-brand-card rounded-lg border-2 border-amber-500/30 hover:border-yellow-300/50 transition p-2 flex flex-col">
-            <div class="relative">${posterImg(m.poster, m.title, 'w-full aspect-[2/3] h-auto')}${historyRibbon({ status: 'suggested' }, () => '')}</div>
             <p class="font-cinzel text-brand-gold mt-2 leading-tight">${esc(m.title)}</p>
             <p class="text-xs text-gray-400 flex items-center gap-1.5 flex-wrap">${ratingBadge(m.certification)}<span>${[m.year, m.rating ? m.rating + '/10' : null].filter(Boolean).map(esc).join(' | ')}</span></p>
             ${m.availability ? availabilityTags(m.availability) : ''}
             ${contentNotes(m)}
-            <p class="text-xs text-gray-300 mt-2">Suggested by <span class="text-brand-gold">${esc(e.hostName || 'family')}</span></p>
-            ${e.greeting ? `<p class="text-xs text-gray-400 italic line-clamp-2">"${esc(e.greeting)}"</p>` : ''}
-            <div class="mt-2 space-y-1" style="margin-top:auto;padding-top:.5rem">${voteButton(e.docId)}${myUid && e.ownerUid === myUid ? `<button type="button" class="unsuggest-btn btn-velvet text-xs py-1 px-2 w-full" data-id="${esc(e.docId)}">Remove my suggestion</button>` : ''}</div>
+            ${pend && pend.by ? `<p class="text-xs text-gray-300 mt-2">Suggested by <span class="text-brand-gold">${esc(pend.by)}</span></p>` : ''}
+            <p class="text-xs text-gray-400 mt-2 line-clamp-3" title="${esc(m.overview || '')}">${esc(m.overview || '')}</p>
+            <div style="margin-top:auto;padding-top:.5rem">${pickButton(m, h, pend)}</div>
         </div>`;
 }
 
+// One button for everything: suggest a new movie, add your name to one already suggested,
+// or take your pick back.
+function pickButton(m, h, pend) {
+    const base = 'pick-btn btn-velvet text-xs py-1 px-2 w-full';
+    const data = `data-tmdb="${esc(m.id || '')}" data-doc="${esc(pend ? pend.docId : '')}"`;
+    if (!pend && h && h.status === 'scheduled') return `<button type="button" class="btn-velvet text-xs py-1 px-2 w-full" disabled>Coming up ${esc(fmtDate(h.date))}</button>`;
+    const mine = pend && (fans[pend.docId] || []).some(f => f.uid === myUid);
+    if (mine) return `<button type="button" class="${base}" ${data} data-mine="1">Picked &#10003; (tap to remove)</button>`;
+    const full = picked().length >= MAX_PICKS;
+    const label = pend ? 'Pick This Too' : h && h.status === 'watched' ? 'Suggest Again' : 'Suggest This';
+    return `<button type="button" class="${base} ${full ? '' : 'primary'}" ${data} ${full ? 'data-full="1"' : ''}>${full ? 'All 5 picks used' : label}</button>`;
+}
+
+function picked() {
+    const pendingIds = new Set(history.filter(e => e.status === 'pending').map(e => e.docId));
+    return myUid ? myPicks(fans, myUid, pendingIds) : [];
+}
+
+function renderMyPicks() {
+    const box = document.getElementById('my-picks');
+    const ids = picked();
+    const who = me().firstName;
+    if (!ids.length && !who) { box.classList.add('hidden'); return; }
+    const titles = ids.map(id => history.find(e => e.docId === id)?.movieTitle).filter(Boolean);
+    box.innerHTML = `<p><span class="font-cinzel text-brand-gold">${who ? esc(who) + "'s picks" : 'Your picks'}: ${ids.length} of ${MAX_PICKS}</span>${titles.length ? ` <span class="text-gray-300">(${titles.map(esc).join(', ')})</span>` : ''}</p>
+        ${who ? `<p class="text-xs text-gray-400 mt-1">Not ${esc(who)}? <button type="button" id="not-me" class="underline hover:text-yellow-300">Change name</button></p>` : ''}`;
+    box.classList.remove('hidden');
+    document.getElementById('not-me')?.addEventListener('click', () => { forgetName(); renderMyPicks(); });
+}
+
+// --- Suggested: everything the family has picked so far ---
+const detailsCache = new Map();
 async function loadSuggested() {
     const mySeq = ++seq;
     loading = true;
@@ -82,44 +104,70 @@ async function loadSuggested() {
     moreBtn.classList.add('hidden');
     statusEl.textContent = 'Loading suggestions...';
     const pending = history.filter(e => e.status === 'pending')
-        .sort((a, b) => (a.submittedAt?.toMillis?.() || 0) - (b.submittedAt?.toMillis?.() || 0));
+        .sort((a, b) => (fans[b.docId] || []).length - (fans[a.docId] || []).length
+            || (a.submittedAt?.toMillis?.() || 0) - (b.submittedAt?.toMillis?.() || 0));
     const cards = await Promise.all(pending.map(async e => {
-        let m = { title: e.movieTitle, poster: e.posterURL || null, year: e.movieYear || null, certification: e.certification || null, contentFlags: e.contentFlags || [], imdbId: e.imdbId || null };
-        if (e.tmdbId) { try { m = { ...m, ...(await movieDetails(e.tmdbId)) }; } catch { /* keep stored info */ } }
+        let m = { id: e.tmdbId || null, title: e.movieTitle, poster: e.posterURL || null, year: e.movieYear || null, certification: e.certification || null, contentFlags: e.contentFlags || [], imdbId: e.imdbId || null };
+        if (e.tmdbId) {
+            try {
+                if (!detailsCache.has(e.tmdbId)) detailsCache.set(e.tmdbId, await movieDetails(e.tmdbId));
+                m = { ...m, ...detailsCache.get(e.tmdbId) };
+            } catch { /* keep stored info */ }
+        }
         if (e.mpaReason) m.mpaReason = e.mpaReason;
-        return suggestedCard(m, e);
+        return card(m, { status: 'suggested', docId: e.docId, ownerUid: e.ownerUid || null });
     }));
     if (mySeq !== seq) return;
     loading = false;
     grid.innerHTML = cards.join('');
     statusEl.textContent = pending.length
-        ? `${pending.length} suggestion${pending.length === 1 ? '' : 's'} so far. One vote per household per movie.`
+        ? `${pending.length} movie${pending.length === 1 ? '' : 's'} suggested so far. Tap "Pick This Too" to add your name.`
         : 'No suggestions yet. Search above and be the first!';
 }
 
+// Re-draw what's on screen after a pick changes (keeps the page and scroll position).
+function redraw() {
+    renderMyPicks();
+    if (sort === 'suggested' && !searchInput.value.trim()) return loadSuggested();
+    grid.querySelectorAll('.pick-btn').forEach(btn => {
+        const cardEl = btn.closest('.bg-brand-card');
+        const m = cardData.get(btn.dataset.tmdb);
+        if (cardEl && m) cardEl.outerHTML = card(m);
+    });
+}
+
 grid.addEventListener('click', async (e) => {
-    const rm = e.target.closest('.unsuggest-btn');
-    if (rm) {
-        if (rm.dataset.armed !== '1') { rm.dataset.armed = '1'; rm.textContent = 'Tap again to remove'; return; }
-        rm.disabled = true; rm.textContent = 'Removing...';
-        try {
-            await deleteDoc(doc(db, 'movies', rm.dataset.id));
-            history = history.filter(h => h.docId !== rm.dataset.id);
-            loadSuggested();
-        } catch (err) { console.error(err); rm.disabled = false; rm.dataset.armed = ''; rm.textContent = 'Could not remove'; }
+    const btn = e.target.closest('.pick-btn');
+    if (!btn || btn.disabled) return;
+    if (btn.dataset.full === '1') { statusEl.textContent = `You've used all ${MAX_PICKS} picks. Tap "Picked" on one of yours to free up a pick.`; return; }
+    const docId = btn.dataset.doc || null;
+    const entry = docId ? history.find(x => x.docId === docId) : null;
+    if (btn.dataset.mine === '1') {
+        if (btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.textContent = 'Tap again to remove'; return; }
+        btn.disabled = true; btn.textContent = 'Removing...';
+        const ok = await unpick({ docId, ownerUid: entry?.ownerUid, fans: fans[docId] });
+        if (!ok) { btn.disabled = false; btn.dataset.armed = ''; btn.textContent = 'Could not remove - try again'; return; }
+        fans[docId] = (fans[docId] || []).filter(f => f.uid !== myUid);
+        if (entry && entry.ownerUid === myUid && !fans[docId].length) history = history.filter(x => x.docId !== docId);
+        return redraw();
+    }
+    btn.disabled = true; btn.textContent = 'Saving...';
+    let movie = cardData.get(btn.dataset.tmdb) || {};
+    if (!docId && movie.id) {
+        try { movie = { ...movie, ...(detailsCache.get(movie.id) || await movieDetails(movie.id)) }; } catch { /* use what the card has */ }
+    }
+    const res = await pick({ movie, pendingDocId: docId, pickedCount: picked().length });
+    if (!res.ok) {
+        btn.disabled = false;
+        btn.innerHTML = { limit: 'All 5 picks used', unavailable: "Can't be streamed right now", 'not-listed': 'Number not on the family list', error: 'Could not save - try again' }[res.reason] || pickButtonLabel(btn);
         return;
     }
-    const btn = e.target.closest('.vote-btn');
-    if (!btn) return;
-    btn.disabled = true;
-    const original = btn.innerHTML;
-    btn.textContent = 'Saving...';
-    const result = await toggleVote(btn.dataset.id);
-    if (result === 'error') { btn.textContent = 'Could not save - try again'; btn.disabled = false; return; }
-    btn.outerHTML = voteButton(btn.dataset.id);
-    if (result === null) { /* cancelled or not on list: button restored */ }
-    void original;
+    myUid = auth.currentUser.uid;
+    if (res.created) history.push({ docId: res.docId, status: 'pending', tmdbId: movie.id, movieTitle: movie.title, movieYear: movie.year || null, ownerUid: myUid, hostName: me().firstName });
+    (fans[res.docId] = fans[res.docId] || []).push({ uid: myUid, firstName: me().firstName });
+    redraw();
 });
+function pickButtonLabel(btn) { return btn.dataset.doc ? 'Pick This Too' : 'Suggest This'; }
 
 async function load(reset) {
     if (sort === 'suggested') return loadSuggested();
@@ -216,12 +264,18 @@ if (fromSurvey) {
     try { who = JSON.parse(localStorage.getItem('casita.householdName') || '""'); } catch { /* ignore */ }
     const w = document.getElementById('welcome');
     w.innerHTML = `<p class="font-cinzel text-xl text-brand-gold">Thanks${who ? ', ' + esc(who) : ''}! Your nights are saved.</p>
-        <p class="text-sm text-gray-300 mt-1">Vote for the movies already suggested below, or search for one of your own and tap "Suggest This". Your phone number is remembered, so voting is one tap.</p>`;
+        <p class="text-sm text-gray-300 mt-1">Now pick up to 5 movies. Tap "Pick This Too" on ones already suggested below, or search for your own and tap "Suggest This". David will choose the movie and night, then send an invitation.</p>`;
     w.classList.remove('hidden');
 }
-loadHistory().then(h => {
+// Anonymous sign-in gives this device an id, so it can see and remove its own picks.
+if (!auth.currentUser) signInAnonymously(auth).catch(err => console.warn('Anonymous sign-in failed:', err));
+Promise.all([loadHistory(), loadFans()]).then(([h, f]) => {
     history = h;
-    if (fromSurvey && h.some(e => e.status === 'pending')) {
+    fans = f;
+    fansReady = true;
+    renderMyPicks();
+    const wantSuggested = new URLSearchParams(location.search).get('view') === 'suggested';
+    if ((fromSurvey || wantSuggested) && h.some(e => e.status === 'pending')) {
         sort = 'suggested';
         sortChips.forEach(b => b.classList.toggle('active', b.dataset.sort === 'suggested'));
     }

@@ -71,4 +71,32 @@
         && request.resource.data.lastAt == request.time;
     }
 
-// Build Timestamp: 12/28/2026, 1:15:00 PM MST
+// Build Timestamp: 12/28/2026, 1:47:00 PM MST
+
+// ===== ADDED 12/28/2026 (pick-up-to-5 workflow) =====
+    // --- Devices registered to a family phone (phone stays private: admin or that device only) ---
+    match /members/{uid} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow delete: if isAdmin();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['phone', 'firstName', 'updatedAt'])
+        && request.resource.data.phone in get(/databases/$(database)/documents/settings/auction).data.approvedNumbers
+        && request.resource.data.firstName is string
+        && request.resource.data.firstName.size() > 0 && request.resource.data.firstName.size() <= 30
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // --- Picks: first name on a pending movie, one per device per movie (public, no phone) ---
+    match /movieFans/{fanId} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['movieId', 'uid', 'firstName', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && fanId == request.resource.data.movieId + '_' + request.auth.uid
+        && request.resource.data.firstName is string
+        && request.resource.data.firstName.size() > 0 && request.resource.data.firstName.size() <= 30
+        && existsAfter(/databases/$(database)/documents/members/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/movies/$(request.resource.data.movieId)).data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+    }

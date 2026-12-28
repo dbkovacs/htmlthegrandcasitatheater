@@ -104,7 +104,8 @@ export function historyRibbon(h, fmt) {
         suggested: ['SUGGESTED', 'bg-amber-500/95 text-black'],
     }[h.status];
     if (!styles) return '';
-    const sub = h.date ? `<span class="block text-[10px] font-semibold tracking-normal">${esc(fmt(h.date))}</span>` : '';
+    const subText = h.by ? h.by : (h.date ? fmt(h.date) : '');
+    const sub = subText ? `<span class="block text-[10px] font-semibold tracking-normal normal-case truncate px-8">${esc(subText)}</span>` : '';
     return `<div class="pointer-events-none absolute inset-0 overflow-hidden rounded">
         <div class="absolute top-[22%] -left-[30%] w-[160%] -rotate-[30deg] text-center font-black tracking-widest text-sm py-1 shadow-lg ${styles[1]}">${styles[0]}${sub}</div>
     </div>`;

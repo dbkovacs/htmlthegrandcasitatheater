@@ -127,17 +127,15 @@ async function loadSubmissions() {
             return;
         }
 
-        // Votes per suggestion (admin-only collection), with household names from the night survey.
+        // Who picked each suggestion (first names from movieFans; one pick per person per movie).
         const votesByMovie = {};
         try {
-            const [voteSnap, surveySnap] = await Promise.all([getDocs(collection(db, 'movieVotes')), getDocs(collection(db, 'nightSurvey'))]);
-            const names = {};
-            surveySnap.forEach(d => { names[d.id] = d.data().name; });
-            voteSnap.forEach(d => {
-                const v = d.data();
-                (votesByMovie[v.movieId] = votesByMovie[v.movieId] || []).push(names[v.phone] || `phone ending ${String(v.phone).slice(-4)}`);
+            const fanSnap = await getDocs(collection(db, 'movieFans'));
+            fanSnap.forEach(d => {
+                const f = d.data();
+                (votesByMovie[f.movieId] = votesByMovie[f.movieId] || []).push(f.firstName || 'someone');
             });
-        } catch (err) { console.warn('Could not load votes:', err); }
+        } catch (err) { console.warn('Could not load picks:', err); }
 
         // Most-voted suggestions first.
         const pendingDocs = [];
@@ -151,15 +149,15 @@ async function loadSubmissions() {
             const movieCard = document.createElement('div');
             movieCard.className = 'bg-black/40 p-6 rounded-lg border border-yellow-300/10 space-y-4';
             movieCard.setAttribute('data-id', movieId);
+            movieCard.setAttribute('data-picked-by', [...new Set(votesByMovie[movieId] || [])].join(', '));
             if (movie.posterURL) movieCard.setAttribute('data-poster', movie.posterURL);
             movieCard.innerHTML = `
                 <div>
                     <h4 class="font-cinzel text-2xl text-brand-gold">${movie.movieTitle}</h4>
-                    <p class="text-sm text-gray-400">Submitted by: ${movie.hostName}${movie.movieYear ? ` | ${movie.movieYear}` : ''}${movie.certification ? ` | ${movie.certification}` : ''}</p>
-                    <p class="text-sm mt-1 text-brand-gold font-semibold">${(votesByMovie[movieId] || []).length} vote${(votesByMovie[movieId] || []).length === 1 ? '' : 's'}${(votesByMovie[movieId] || []).length ? `: <span class="font-normal text-gray-300">${(votesByMovie[movieId] || []).join(', ')}</span>` : ''}</p>
+                    <p class="text-sm text-gray-400">First suggested by ${movie.hostName || 'family'}${movie.movieYear ? ` | ${movie.movieYear}` : ''}${movie.certification ? ` | ${movie.certification}` : ''}</p>
+                    <p class="text-sm mt-1 text-brand-gold font-semibold">Picked by ${(votesByMovie[movieId] || []).length}${(votesByMovie[movieId] || []).length ? `: <span class="font-normal text-gray-300">${(votesByMovie[movieId] || []).join(', ')}</span>` : ''}</p>
                     ${flagLabels(movie.contentFlags).length ? `<p class="text-sm mt-1 text-red-300">Why it's rated: ${flagLabels(movie.contentFlags).join(', ')}</p>` : ''}
                     ${movie.howWeWatch ? `<p class="text-sm mt-1 ${movie.howWeWatch === 'included' ? 'text-green-300' : 'text-amber-300'}">${movie.howWeWatch === 'included' ? 'Included: ' + (movie.includedOn || []).join(', ') : movie.howWeWatch === 'rent' ? 'Needs to be rented' : movie.howWeWatch === 'buy' ? 'Needs to be bought' : 'Not streaming anywhere right now'}</p>` : ''}
-                    ${movie.noteToDavid ? `<p class="text-sm text-gray-300 mt-2 italic border-l-2 border-yellow-300/20 pl-3"><strong>Note:</strong> ${movie.noteToDavid}</p>` : ''}
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -170,6 +168,10 @@ async function loadSubmissions() {
                         <label for="trailerLink-${movieId}" class="block text-xs font-medium text-gray-300 mb-1 font-cinzel tracking-wider">Trailer Link</label>
                         <input type="url" id="trailerLink-${movieId}" class="trailer-link-input w-full bg-black/30 border-yellow-300/20 text-white rounded-lg p-2 focus:ring-1 focus:ring-yellow-300 focus:border-yellow-300 transition" placeholder="https://youtube.com/watch?v=..." value="${movie.trailerLink || ''}">
                     </div>
+                </div>
+                <div>
+                    <label for="temp-${movieId}" class="block text-xs font-medium text-gray-300 mb-1 font-cinzel tracking-wider">Theater Temp (&deg;F)</label>
+                    <input type="number" id="temp-${movieId}" min="65" max="85" value="${movie.thermostat || 74}" class="temp-input w-28 bg-black/30 border-yellow-300/20 text-white rounded-lg p-2 focus:ring-1 focus:ring-yellow-300 focus:border-yellow-300 transition">
                 </div>
                 <div>
                     <label for="mpaReason-${movieId}" class="block text-xs font-medium text-gray-300 mb-1 font-cinzel tracking-wider">Official MPA reason (optional)</label>
@@ -246,7 +248,10 @@ if (submissionsContainer) {
                     posterURL = await getDownloadURL(posterRef);
                 }
                 const mpaReason = (card.querySelector('.mpa-reason-input')?.value || '').trim();
-                await updateDoc(doc(db, 'movies', movieId), { status: 'Approved', showDate, trailerLink, posterURL, mpaReason }); 
+                const thermostat = parseInt(card.querySelector('.temp-input')?.value, 10) || 74;
+                const pickedBy = card.getAttribute('data-picked-by') || '';
+                const extra = pickedBy ? { pickedBy, hostName: pickedBy } : {};
+                await updateDoc(doc(db, 'movies', movieId), { status: 'Approved', showDate, trailerLink, posterURL, mpaReason, thermostat, ...extra }); 
                 loadSubmissions();
                 loadApprovedMovies();
             } catch (error) {
@@ -268,9 +273,12 @@ if (submissionsContainer) {
             btn.textContent = 'Declining...';
             try {
                 await deleteDoc(doc(db, 'movies', movieId));
-                // Clear this suggestion's votes too.
-                const votes = await getDocs(query(collection(db, 'movieVotes'), where('movieId', '==', movieId)));
-                await Promise.all(votes.docs.map(v => deleteDoc(v.ref)));
+                // Clear this suggestion's picks (and any old-style votes) too.
+                const [fansSnap, votes] = await Promise.all([
+                    getDocs(query(collection(db, 'movieFans'), where('movieId', '==', movieId))),
+                    getDocs(query(collection(db, 'movieVotes'), where('movieId', '==', movieId))).catch(() => ({ docs: [] })),
+                ]);
+                await Promise.all([...fansSnap.docs, ...votes.docs].map(v => deleteDoc(v.ref)));
                 loadSubmissions();
             } catch (error) {
                 console.error('Error declining movie:', error);
@@ -434,9 +442,10 @@ function createEditFormView(movie) {
             <h4 class="font-cinzel text-xl text-brand-gold">Editing: ${movie.movieTitle}</h4>
             <div class="edit-form-grid">
                 <div class="col-span-2"><label for="edit-movieTitle-${movie.id}">Movie Title</label><input type="text" id="edit-movieTitle-${movie.id}" value="${movie.movieTitle || ''}"></div>
-                <div><label for="edit-hostName-${movie.id}">Host Name</label><input type="text" id="edit-hostName-${movie.id}" value="${movie.hostName || ''}"></div>
+                <div><label for="edit-hostName-${movie.id}">Picked By</label><input type="text" id="edit-hostName-${movie.id}" value="${movie.hostName || ''}"></div>
                 <div><label for="edit-showDate-${movie.id}">Show Date</label><input type="text" id="edit-showDate-${movie.id}" class="show-date-input" value="${movie.showDate || ''}"></div>
-                <div class="col-span-2"><label for="edit-greeting-${movie.id}">Greeting</label><textarea id="edit-greeting-${movie.id}">${movie.greeting || ''}</textarea></div>
+                <div><label for="edit-thermostat-${movie.id}">Theater Temp (&deg;F)</label><input type="number" min="65" max="85" id="edit-thermostat-${movie.id}" value="${movie.thermostat || 74}"></div>
+                <div class="col-span-2"><label for="edit-greeting-${movie.id}">Greeting (optional)</label><textarea id="edit-greeting-${movie.id}">${movie.greeting || ''}</textarea></div>
                 <div class="col-span-2"><label for="edit-movieTagline-${movie.id}">Tagline</label><input type="text" id="edit-movieTagline-${movie.id}" value="${movie.movieTagline || ''}"></div>
                 <div class="col-span-2"><label for="edit-mpaReason-${movie.id}">Official MPA reason</label><input type="text" id="edit-mpaReason-${movie.id}" placeholder="e.g., Rated PG-13 for violence and some language" value="${(movie.mpaReason || '').replace(/"/g, '&quot;')}"></div>
                 <div class="col-span-2"><label for="edit-trailerLink-${movie.id}">Trailer Link (YouTube)</label><input type="url" id="edit-trailerLink-${movie.id}" value="${movie.trailerLink || ''}"></div>
@@ -504,6 +513,7 @@ if (approvedMoviesContainer) {
                 posterURL: card.querySelector(`#edit-posterURL-${movieId}`).value,
                 isAdultsOnly: card.querySelector(`#edit-isAdultsOnly-${movieId}`).checked,
                 mpaReason: (card.querySelector(`#edit-mpaReason-${movieId}`)?.value || '').trim(),
+                thermostat: parseInt(card.querySelector(`#edit-thermostat-${movieId}`)?.value, 10) || 74,
             };
             try {
                 await updateDoc(doc(db, 'movies', movieId), updatedData);

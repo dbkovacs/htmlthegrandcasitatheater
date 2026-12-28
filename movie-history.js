@@ -61,7 +61,8 @@ export function historyFor(movie, entries, today = new Date()) {
     if (past.length) return { status: 'watched', date: past[0].showDate };
     const upcoming = approved.sort((a, b) => a.showDate.localeCompare(b.showDate));
     if (upcoming.length) return { status: 'scheduled', date: upcoming[0].showDate };
-    if (hits.some(e => e.status === 'pending')) return { status: 'suggested', date: null };
+    const pend = hits.filter(e => e.status === 'pending');
+    if (pend.length) return { status: 'suggested', date: null, docId: pend[0].docId, ownerUid: pend[0].ownerUid || null };
     return null;
 }
 
