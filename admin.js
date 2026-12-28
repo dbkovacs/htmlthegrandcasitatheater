@@ -6,6 +6,7 @@
 
 // --- ADD THIS AT THE TOP ---
 import { isAdminAccount } from './admin-auth.js';
+import { flagLabels } from './content-icons.js';
 import { db, storage, auth } from './firebase-config.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 // --- END ADD ---
@@ -156,7 +157,7 @@ async function loadSubmissions() {
                     <h4 class="font-cinzel text-2xl text-brand-gold">${movie.movieTitle}</h4>
                     <p class="text-sm text-gray-400">Submitted by: ${movie.hostName}${movie.movieYear ? ` | ${movie.movieYear}` : ''}${movie.certification ? ` | ${movie.certification}` : ''}</p>
                     <p class="text-sm mt-1 text-brand-gold font-semibold">${(votesByMovie[movieId] || []).length} vote${(votesByMovie[movieId] || []).length === 1 ? '' : 's'}${(votesByMovie[movieId] || []).length ? `: <span class="font-normal text-gray-300">${(votesByMovie[movieId] || []).join(', ')}</span>` : ''}</p>
-                    ${movie.contentFlags && movie.contentFlags.length ? `<p class="text-sm mt-1 text-red-300">Heads-up: ${movie.contentFlags.join(', ')}</p>` : ''}
+                    ${flagLabels(movie.contentFlags).length ? `<p class="text-sm mt-1 text-red-300">Why it's rated: ${flagLabels(movie.contentFlags).join(', ')}</p>` : ''}
                     ${movie.howWeWatch ? `<p class="text-sm mt-1 ${movie.howWeWatch === 'included' ? 'text-green-300' : 'text-amber-300'}">${movie.howWeWatch === 'included' ? 'Included: ' + (movie.includedOn || []).join(', ') : movie.howWeWatch === 'rent' ? 'Needs to be rented' : movie.howWeWatch === 'buy' ? 'Needs to be bought' : 'Not streaming anywhere right now'}</p>` : ''}
                     ${movie.noteToDavid ? `<p class="text-sm text-gray-300 mt-2 italic border-l-2 border-yellow-300/20 pl-3"><strong>Note:</strong> ${movie.noteToDavid}</p>` : ''}
                 </div>

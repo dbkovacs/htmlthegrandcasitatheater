@@ -1,6 +1,8 @@
 /* /movie-lookup.js */
 // Shared browser helpers for the TMDB-backed movie lookup (calls our own /api functions).
 
+import { contentIcon, normalizeFlags, flagLabels } from './content-icons.js';
+export { flagLabels };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export async function getJSON(url) {
@@ -59,20 +61,28 @@ export function ratingIcon(cert) {
     return `<span class="inline-flex flex-col items-center justify-center align-middle leading-none rounded-[3px] px-1 py-[2px] mr-1" style="background:${bg};color:${fg};border:1.5px solid ${fg};min-width:2.1rem" title="${esc(title)}" aria-label="${esc(title)}"><span style="font-size:6px;letter-spacing:.08em;font-weight:700">RATED</span><span style="font-size:11px;font-weight:900;letter-spacing:.02em">${esc(label)}</span></span>`;
 }
 
-// Content heads-up line (from TMDB's community tags, not the official MPA reason).
+// "Why it's rated" line: small icons for each content reason (tap to see the words), then Parents Guide.
+// Reasons come from TMDB's community tags and the Horror genre, not the MPA's official text.
 export function contentNotes(m, { long = false } = {}) {
-    const flags = [...(m.ratingDescriptors || []), ...(m.contentFlags || [])];
-    const guide = m.imdbId ? ` <span class="inline-flex items-center whitespace-nowrap">${ratingIcon(m.certification)}<a href="https://www.imdb.com/title/${esc(m.imdbId)}/parentalguide" target="_blank" rel="noopener" class="underline hover:text-yellow-300">Parents Guide</a></span>` : (m.certification ? ` ${ratingIcon(m.certification)}` : '');
-    if (flags.length) {
-        return `<p class="text-xs text-red-300 mt-1"><span class="font-semibold">Heads-up:</span> ${flags.map(esc).join(', ')}.${guide}</p>`;
+    const keys = normalizeFlags([...(m.ratingDescriptors || []), ...(m.contentFlags || [])]);
+    const guide = m.imdbId ? `<a href="https://www.imdb.com/title/${esc(m.imdbId)}/parentalguide" target="_blank" rel="noopener" class="underline hover:text-yellow-300 whitespace-nowrap">Parents Guide</a>` : '';
+    if (keys.length) {
+        const labels = flagLabels(keys).join(', ');
+        return `<details class="text-xs mt-1 group">
+            <summary class="list-none flex flex-wrap items-center gap-1 cursor-pointer select-none" title="Why it's rated this way: ${esc(labels)}">
+                ${keys.map(k => contentIcon(k, 18)).join('')}
+                <span class="text-gray-400 ml-1 group-open:hidden">why?</span>
+                ${guide ? `<span class="ml-auto">${guide}</span>` : ''}
+            </summary>
+            <p class="text-red-200 mt-1">${esc(labels)}.</p>
+        </details>`;
     }
-    // An R/NC-17 movie with no tags is NOT a clean bill of health: say so.
     if (isAdultRating(m.certification)) {
-        return `<p class="text-xs text-amber-300 mt-1">Rated ${esc(m.certification)}: no details tagged, so check before picking.${guide}</p>`;
+        return `<p class="text-xs text-amber-300 mt-1">Rated ${esc(m.certification)}: no details tagged, so check before picking. ${guide}</p>`;
     }
     return long
-        ? `<p class="text-xs text-gray-400 mt-1">No content warnings tagged. Tags can be incomplete.${guide}</p>`
-        : (guide ? `<p class="text-xs text-gray-400 mt-1">${guide.trim()}</p>` : '');
+        ? `<p class="text-xs text-gray-400 mt-1">No content warnings tagged. Tags can be incomplete. ${guide}</p>`
+        : (guide ? `<p class="text-xs text-gray-400 mt-1">${guide}</p>` : '');
 }
 
 export const isAdultRating = (cert) => cert === 'R' || cert === 'NC-17';

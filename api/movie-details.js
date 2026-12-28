@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
             tagline: m.tagline || '',
             certification: cert.certification,
             ratingDescriptors: cert.descriptors,
-            contentFlags: contentFlags(m.keywords),
+            contentFlags: contentFlags(m.keywords, m.genres),
             imdbId: (m.external_ids && m.external_ids.imdb_id) || m.imdb_id || null,
             trailerLink: trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null,
             availability: summarizeProviders(providers),

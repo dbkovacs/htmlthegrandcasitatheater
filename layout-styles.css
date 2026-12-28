@@ -469,3 +469,6 @@ body {
 
 /* NOTE: All datepicker styles have been moved to datepicker-theme.css */
 /* Build Timestamp: 11/8/2025, 4:09:00 PM MST */
+/* Reason icons: hide the default disclosure triangle on <summary> */
+summary.list-none::-webkit-details-marker { display: none; }
+summary.list-none { list-style: none; }

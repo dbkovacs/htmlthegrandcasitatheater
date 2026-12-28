@@ -70,17 +70,27 @@ function certificationFrom(releaseDates) {
     return { certification: hit ? hit.certification.trim() : null, descriptors };
 }
 
+// Keys match content-icons.js. Built from TMDB's community tags (and the Horror genre), so they
+// are a heads-up, not the MPA's official reason.
 const FLAG_RULES = [
-    { flag: 'Sex & nudity', match: /\b(sex|sexy|sexual\w*|sex scene|nudity|nude|naked|topless|erotic\w*|softcore|sensual\w*|seduction|stripper|stripping|strip club|striptease|prostitut\w*|escort|brothel|orgy|threesome|pornograph\w*|porn|lingerie|sex worker|bdsm|sadomasochism|spanking|fetish\w*|kink\w*|perversion|voyeur\w*|one night stand|casual sex|swinger\w*)\b/i },
-    { flag: 'Sexual violence', match: /\b(rape|sexual assault|sexual abuse|sexual violence|molestation)\b/i },
-    { flag: 'Strong violence or gore', match: /\b(gore|gory|graphic violence|torture|brutality|brutal|massacre|splatter|slasher|dismemberment|decapitation|bloody violence|ultraviolence|extreme violence|mutilation|cannibal\w*|serial killer|body horror)\b/i },
-    { flag: 'Drug use', match: /\b(drug use|drugs|drug addiction|drug addict|cocaine|heroin|meth|methamphetamine|overdose|drug dealer|drug abuse|drug trafficking|marijuana|lsd|psychedelic\w*)\b/i },
-    { flag: 'Strong language', match: /\b(profanity|swearing|foul language|vulgarity)\b/i },
-    { flag: 'Suicide or self-harm', match: /\b(suicide|self harm|self-harm)\b/i },
+    { flag: 'violence', match: /\b(violence|violent|gun violence|gunfight|shootout|murder|killing|killer|massacre|brutality|brutal|torture|assassin\w*|hitman|fistfight|gang violence|war violence|bloodbath|execution|mass shooting|beating|serial killer|slaughter)\b/i },
+    { flag: 'peril', match: /\b(peril|danger|dangerous|disaster|natural disaster|survival|kidnapping|hostage|shark attack|animal attack|monster|creature|car crash|plane crash|shipwreck|terrorism|terrorist|bomb|explosion)\b/i },
+    { flag: 'language', match: /\b(profanity|swearing|foul language|vulgarity|cursing|obscenity|strong language)\b/i },
+    { flag: 'nudity', match: /\b(nudity|nude|naked|topless|female nudity|male nudity|skinny dipping|full frontal)\b/i },
+    { flag: 'sexual', match: /\b(sex|sexy|sexual\w*|sex scene|erotic\w*|softcore|sensual\w*|seduction|stripper|stripping|strip club|striptease|prostitut\w*|escort|brothel|orgy|threesome|pornograph\w*|porn|lingerie|sex worker|bdsm|sadomasochism|spanking|fetish\w*|kink\w*|perversion|voyeur\w*|one night stand|casual sex|swinger\w*|affair|adultery|infidelity)\b/i },
+    { flag: 'alcohol', match: /\b(alcohol|alcoholism|alcoholic|drunk|drunkenness|binge drinking|hangover|drinking|bootlegger|bootlegging|prohibition era)\b/i },
+    { flag: 'substance', match: /\b(drug use|drugs|drug addiction|drug addict|cocaine|heroin|meth|methamphetamine|overdose|drug dealer|drug abuse|drug trafficking|drug cartel|marijuana|lsd|psychedelic\w*|opioid\w*)\b/i },
+    { flag: 'gore', match: /\b(gore|gory|blood|bloody|splatter|dismemberment|decapitation|mutilation|body horror|cannibal\w*|graphic violence|ultraviolence|extreme violence)\b/i },
+    { flag: 'horror', match: /\b(horror|supernatural horror|haunting|haunted house|haunted|demon\w*|demonic possession|possession|exorcism|ghost|zombie\w*|slasher|jump scare|evil spirit|occult|witchcraft|vampire)\b/i },
+    { flag: 'smoking', match: /\b(smoking|cigarette\w*|cigar\w*|tobacco|vaping|smoker)\b/i },
+    { flag: 'crude', match: /\b(crude humor|gross-out|gross out|toilet humor|fart\w*|vulgar humor|raunchy|sex comedy|teen sex comedy|stoner comedy)\b/i },
+    { flag: 'mature', match: /\b(suicide|self harm|self-harm|depression|domestic abuse|domestic violence|child abuse|sexual abuse|rape|sexual assault|sexual violence|molestation|trauma|ptsd|racism|incest|abortion|terminal illness|death of a child)\b/i },
 ];
-function contentFlags(keywords) {
+function contentFlags(keywords, genres) {
     const names = ((keywords && (keywords.keywords || keywords.results)) || []).map(k => k.name || '');
-    return FLAG_RULES.filter(r => names.some(n => r.match.test(n))).map(r => r.flag);
+    const flags = FLAG_RULES.filter(r => names.some(n => r.match.test(n))).map(r => r.flag);
+    if ((genres || []).some(g => g.id === 27) && !flags.includes('horror')) flags.push('horror');   // Horror genre
+    return flags;
 }
 
 // One TMDB call per movie: where it streams, its rating and content heads-up.
@@ -92,7 +102,7 @@ async function extrasFor(id) {
         availability: summarizeProviders(wp),
         certification: cert.certification,
         ratingDescriptors: cert.descriptors,
-        contentFlags: contentFlags(m.keywords),
+        contentFlags: contentFlags(m.keywords, m.genres),
         imdbId: (m.external_ids && m.external_ids.imdb_id) || m.imdb_id || null,
     };
 }
