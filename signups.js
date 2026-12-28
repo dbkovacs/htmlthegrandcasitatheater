@@ -165,6 +165,20 @@ window.addEventListener('touchend', () => {
 });
 
 
+// --- Up to 5 suggestions per household (counted on this device) ---
+const MAX_SUGGESTIONS = 5;
+const SUGG_KEY = 'casita.mySuggestionCount';
+function mySuggestionCount() { try { return parseInt(localStorage.getItem(SUGG_KEY), 10) || 0; } catch { return 0; } }
+function setMySuggestionCount(n) { try { localStorage.setItem(SUGG_KEY, String(n)); } catch { /* storage unavailable */ } }
+function applyLimit() {
+    const used = mySuggestionCount();
+    const note = document.getElementById('suggestion-count');
+    if (note) note.textContent = used >= MAX_SUGGESTIONS
+        ? "You've made all 5 suggestions. Thank you! Head to the movie page to vote."
+        : `You can suggest up to ${MAX_SUGGESTIONS} movies (${MAX_SUGGESTIONS - used} left).`;
+    if (used >= MAX_SUGGESTIONS) { submitButton.disabled = true; submitButton.classList.add('disabled'); }
+}
+
 // --- Form Submission Logic ---
 if (form) {
     form.addEventListener('submit', async function(e) {
@@ -203,8 +217,12 @@ if (form) {
             }
 
             await addDoc(collection(db, "movies"), signupData);
+            setMySuggestionCount(mySuggestionCount() + 1);
 
-            responseMessage.textContent = 'Success! Your movie has been submitted for approval.';
+            const left = MAX_SUGGESTIONS - mySuggestionCount();
+            responseMessage.textContent = left > 0
+                ? `Success! Your movie has been submitted. You can suggest ${left} more.`
+                : 'Success! That was your 5th suggestion. Now go vote for your favorites!';
             responseMessage.classList.add('text-green-400');
             form.reset();
             clearPick();
@@ -223,6 +241,7 @@ if (form) {
         } finally {
             submitButton.disabled = false;
             submitButton.textContent = 'Submit Movie Request';
+            applyLimit();
         }
     });
 }
@@ -236,6 +255,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const initialX = bounds.left + initialPercent * bounds.width;
     updateThermostat(initialX);
 
+    applyLimit();
     // Set visible build timestamp
     if (timestampContainer) {
         timestampContainer.textContent = `Page loaded: ${new Date().toLocaleString()}`;

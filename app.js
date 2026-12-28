@@ -194,7 +194,7 @@ function renderCurrentMovie(movie) {
     const date = new Date(movie.showDate + 'T19:00:00');
     eventDateDisplay.textContent = date.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
 
-    eventTimeDoors.textContent = "Doors Open 6:00pm";
+    eventTimeDoors.textContent = "Doors Open 5:30pm";
     eventTimeMovie.textContent = "Movie Starts 6:30pm";
 
 

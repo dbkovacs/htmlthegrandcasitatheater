@@ -28,17 +28,30 @@
 </head>
 <body class="bg-brand-dark text-white">
     <div class="container mx-auto px-4 py-8 md:py-16 max-w-2xl">
-        <header class="text-center mb-10">
+        <header class="text-center mb-8">
             <h1 class="font-cinzel text-4xl md:text-6xl text-brand-gold text-shadow">Movie Night Is Back!</h1>
-            <p class="text-xl text-gray-300 mt-3">Help us pick the night that works for the most people.</p>
+            <p class="text-xl text-gray-300 mt-3">After a bit of a break, family movie nights are returning, and we need your help picking the night that works for the most people.</p>
         </header>
+
+        <section class="bg-black/30 border border-yellow-300/20 rounded-2xl p-5 md:p-6 mb-8">
+            <div class="flex flex-wrap justify-center gap-x-8 gap-y-2 text-center mb-5">
+                <p><span class="block text-xs text-gray-400 uppercase tracking-wider">Doors open</span><span class="font-cinzel text-2xl text-brand-gold">5:30 pm</span></p>
+                <p><span class="block text-xs text-gray-400 uppercase tracking-wider">Movie starts</span><span class="font-cinzel text-2xl text-brand-gold">6:30 pm</span></p>
+            </div>
+            <p class="font-cinzel text-lg text-brand-gold text-center mb-3">How it works</p>
+            <ol class="space-y-3 text-gray-200">
+                <li class="flex gap-3"><span class="flex-shrink-0 w-7 h-7 rounded-full bg-yellow-300 text-black font-bold flex items-center justify-center">1</span><span><b>Pick your nights</b> (right here). Tap every weeknight you could come, then your favorite.</span></li>
+                <li class="flex gap-3"><span class="flex-shrink-0 w-7 h-7 rounded-full bg-yellow-300/70 text-black font-bold flex items-center justify-center">2</span><span><b>Suggest movies.</b> Next you'll go to the movie page to suggest up to 5 movies and vote for ones others have suggested.</span></li>
+                <li class="flex gap-3"><span class="flex-shrink-0 w-7 h-7 rounded-full bg-yellow-300/40 text-black font-bold flex items-center justify-center">3</span><span><b>Reserve your seat.</b> Once we've reviewed everything, we'll send you a message with the chosen night and movie and a link to reserve your spot.</span></li>
+            </ol>
+        </section>
 
         <main class="bg-brand-card p-6 md:p-8 rounded-2xl shadow-2xl shadow-black/50 border-2 border-yellow-300/10">
             <div id="success-box" class="hidden text-center p-6 bg-green-900/30 border border-green-500 rounded-lg">
                 <h2 class="font-cinzel text-3xl text-brand-gold">Thank you!</h2>
                 <p class="text-gray-300 mt-3" id="success-detail"></p>
                 <p class="text-gray-400 text-sm mt-4">Plans changed? You can come back and answer again any time; your new answer replaces the old one.</p>
-                <p class="text-brand-gold mt-6">Next: suggest a movie or vote on what others picked.</p>
+                <p class="text-brand-gold mt-6">Step 2: suggest up to 5 movies and vote on what others picked.</p>
                 <a href="browse.html?from=survey" id="go-browse" class="btn-velvet primary mt-3 inline-block">Pick Movies Now</a>
                 <p id="redirect-note" class="text-xs text-gray-500 mt-3"></p>
             </div>
