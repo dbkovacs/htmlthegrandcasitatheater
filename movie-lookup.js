@@ -1,7 +1,7 @@
 /* /movie-lookup.js */
 // Shared browser helpers for the TMDB-backed movie lookup (calls our own /api functions).
 
-import { contentIcon, normalizeFlags, flagLabels } from './content-icons.js';
+import { contentIcon, normalizeFlags, flagLabels, flagsFromReason } from './content-icons.js';
 export { flagLabels };
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -64,8 +64,16 @@ export function ratingIcon(cert) {
 // "Why it's rated" line: small icons for each content reason (tap to see the words), then Parents Guide.
 // Reasons come from TMDB's community tags and the Horror genre, not the MPA's official text.
 export function contentNotes(m, { long = false } = {}) {
-    const keys = normalizeFlags([...(m.ratingDescriptors || []), ...(m.contentFlags || [])]);
     const guide = m.imdbId ? `<a href="https://www.imdb.com/title/${esc(m.imdbId)}/parentalguide" target="_blank" rel="noopener" class="underline hover:text-yellow-300 whitespace-nowrap">Parents Guide</a>` : '';
+    // The official MPA reason (entered by David when approving) replaces the tag-based guess.
+    if (m.mpaReason) {
+        const ok = flagsFromReason(m.mpaReason);
+        return `<div class="text-xs mt-1">
+            <div class="flex flex-wrap items-center gap-1">${ok.map(k => contentIcon(k, 18)).join('')}${guide ? `<span class="ml-auto">${guide}</span>` : ''}</div>
+            <p class="text-gray-200 mt-1"><span class="text-brand-gold font-semibold">Official:</span> ${esc(m.mpaReason)}</p>
+        </div>`;
+    }
+    const keys = normalizeFlags([...(m.ratingDescriptors || []), ...(m.contentFlags || [])]);
     if (keys.length) {
         const labels = flagLabels(keys).join(', ');
         return `<details class="text-xs mt-1 group">

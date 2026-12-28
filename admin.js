@@ -172,6 +172,11 @@ async function loadSubmissions() {
                     </div>
                 </div>
                 <div>
+                    <label for="mpaReason-${movieId}" class="block text-xs font-medium text-gray-300 mb-1 font-cinzel tracking-wider">Official MPA reason (optional)</label>
+                    <input type="text" id="mpaReason-${movieId}" class="mpa-reason-input w-full bg-black/30 border-yellow-300/20 text-white rounded-lg p-2 focus:ring-1 focus:ring-yellow-300 focus:border-yellow-300 transition" placeholder="e.g., Rated PG-13 for violence and some language" value="${(movie.mpaReason || '').replace(/"/g, '&quot;')}">
+                    <p class="text-xs text-gray-400 mt-1">Copy it from ${movie.imdbId ? `<a href="https://www.imdb.com/title/${movie.imdbId}/parentalguide" target="_blank" rel="noopener" class="underline">IMDb's Parents Guide</a> (top of the page)` : `IMDb's Parents Guide (top of the page)`} or <a href="https://www.filmratings.com/" target="_blank" rel="noopener" class="underline">filmratings.com</a>. It shows word-for-word with icons.</p>
+                </div>
+                <div>
                     <label for="posterFile-${movieId}" class="block text-xs font-medium text-gray-300 mb-1 font-cinzel tracking-wider">Movie Poster</label>
                     <div class="poster-upload-area" id="posterArea-${movieId}">
                         <span>${movie.posterURL ? 'Using poster from movie search (drop a file to replace)' : 'Drag & Drop Poster Here'}</span>
@@ -240,7 +245,8 @@ if (submissionsContainer) {
                     await uploadBytes(posterRef, posterFile);
                     posterURL = await getDownloadURL(posterRef);
                 }
-                await updateDoc(doc(db, 'movies', movieId), { status: 'Approved', showDate, trailerLink, posterURL }); 
+                const mpaReason = (card.querySelector('.mpa-reason-input')?.value || '').trim();
+                await updateDoc(doc(db, 'movies', movieId), { status: 'Approved', showDate, trailerLink, posterURL, mpaReason }); 
                 loadSubmissions();
                 loadApprovedMovies();
             } catch (error) {
@@ -432,6 +438,7 @@ function createEditFormView(movie) {
                 <div><label for="edit-showDate-${movie.id}">Show Date</label><input type="text" id="edit-showDate-${movie.id}" class="show-date-input" value="${movie.showDate || ''}"></div>
                 <div class="col-span-2"><label for="edit-greeting-${movie.id}">Greeting</label><textarea id="edit-greeting-${movie.id}">${movie.greeting || ''}</textarea></div>
                 <div class="col-span-2"><label for="edit-movieTagline-${movie.id}">Tagline</label><input type="text" id="edit-movieTagline-${movie.id}" value="${movie.movieTagline || ''}"></div>
+                <div class="col-span-2"><label for="edit-mpaReason-${movie.id}">Official MPA reason</label><input type="text" id="edit-mpaReason-${movie.id}" placeholder="e.g., Rated PG-13 for violence and some language" value="${(movie.mpaReason || '').replace(/"/g, '&quot;')}"></div>
                 <div class="col-span-2"><label for="edit-trailerLink-${movie.id}">Trailer Link (YouTube)</label><input type="url" id="edit-trailerLink-${movie.id}" value="${movie.trailerLink || ''}"></div>
                 <div class="col-span-2"><label for="edit-posterURL-${movie.id}">Poster Image URL</label><input type="url" id="edit-posterURL-${movie.id}" value="${movie.posterURL || ''}"></div>
                 <div class="flex items-center gap-2"><input type="checkbox" id="edit-isAdultsOnly-${movie.id}" ${movie.isAdultsOnly ? 'checked' : ''}><label for="edit-isAdultsOnly-${movie.id}" class="mb-0">Is Adults Only?</label></div>
@@ -496,6 +503,7 @@ if (approvedMoviesContainer) {
                 trailerLink: card.querySelector(`#edit-trailerLink-${movieId}`).value,
                 posterURL: card.querySelector(`#edit-posterURL-${movieId}`).value,
                 isAdultsOnly: card.querySelector(`#edit-isAdultsOnly-${movieId}`).checked,
+                mpaReason: (card.querySelector(`#edit-mpaReason-${movieId}`)?.value || '').trim(),
             };
             try {
                 await updateDoc(doc(db, 'movies', movieId), updatedData);

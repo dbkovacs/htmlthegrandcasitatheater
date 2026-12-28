@@ -34,7 +34,14 @@ yearChips.innerHTML = [thisYear, thisYear - 1, thisYear - 2]
     .map(y => `<button type="button" class="chip year-chip" data-year="${y}">${y}</button>`).join('');
 const yearButtons = [...yearChips.querySelectorAll('.year-chip')];
 
+// If David entered an official MPA reason for this movie (matched by TMDB id), show it.
+function withOfficial(m) {
+    const e = history.find(x => x.mpaReason && x.tmdbId && Number(x.tmdbId) === Number(m.id));
+    return e ? { ...m, mpaReason: e.mpaReason } : m;
+}
+
 function card(m) {
+    m = withOfficial(m);
     const h = historyFor(m, history);
     return `
         <div class="bg-brand-card rounded-lg border-2 ${h && h.status === 'watched' ? 'border-red-700/40 opacity-80' : 'border-yellow-300/10'} hover:border-yellow-300/40 hover:opacity-100 transition p-2 flex flex-col">
@@ -79,6 +86,7 @@ async function loadSuggested() {
     const cards = await Promise.all(pending.map(async e => {
         let m = { title: e.movieTitle, poster: e.posterURL || null, year: e.movieYear || null, certification: e.certification || null, contentFlags: e.contentFlags || [], imdbId: e.imdbId || null };
         if (e.tmdbId) { try { m = { ...m, ...(await movieDetails(e.tmdbId)) }; } catch { /* keep stored info */ } }
+        if (e.mpaReason) m.mpaReason = e.mpaReason;
         return suggestedCard(m, e);
     }));
     if (mySeq !== seq) return;

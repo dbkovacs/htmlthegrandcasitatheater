@@ -9,6 +9,7 @@ import { db, auth } from './firebase-config.js'; // Import auth
 import { collection, query, where, getDocs, orderBy, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"; // Import auth functions
 import { VONNEGUT_JOKES } from './jokes.js';
+import { contentIcon, flagsFromReason } from './content-icons.js';
 // --- END MODIFIED IMPORTS ---
 
 // --- DOM References ---
@@ -204,6 +205,24 @@ function renderCurrentMovie(movie) {
     } else {
         audienceSection.textContent = 'All Ages Welcome';
         audienceSection.className = 'my-4 text-center p-3 rounded-lg border-2 border-green-500 text-green-300 bg-green-900/30';
+    }
+    // Official MPA reason with icons, when David has entered it.
+    const reasonBox = document.getElementById('mpa-reason') || (() => {
+        const el = document.createElement('div');
+        el.id = 'mpa-reason';
+        audienceSection.insertAdjacentElement('afterend', el);
+        return el;
+    })();
+    if (movie.mpaReason) {
+        const keys = flagsFromReason(movie.mpaReason);
+        reasonBox.className = 'my-3 text-center';
+        reasonBox.innerHTML = `<div class="flex justify-center gap-1 mb-1">${keys.map(k => contentIcon(k, 22)).join('')}</div>`;
+        const p = document.createElement('p');
+        p.className = 'text-sm text-gray-300';
+        p.textContent = movie.mpaReason;
+        reasonBox.appendChild(p);
+    } else {
+        reasonBox.innerHTML = '';
     }
 
     actionsContainer.innerHTML = '';

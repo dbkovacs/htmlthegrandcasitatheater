@@ -68,6 +68,27 @@ export function normalizeFlags(flags) {
 }
 export const flagLabels = (flags) => normalizeFlags(flags).map(k => CONTENT_ICONS[k].label);
 
+// Turn the MPA's official wording ("Rated R for strong sexual content, graphic nudity, drug use and
+// language throughout") into icon keys. Pasted by the admin from filmratings.com or IMDb's Parents Guide.
+const REASON_RULES = [
+    ['sexual', /\b(sexual(?!\s+(assault|violence|abuse))|sex\b|sexuality|sensuality|suggestive|innuendo|erotic)/i],
+    ['nudity', /\b(nudity|nude|naked)/i],
+    ['language', /\b(language|profanity|swearing|expletives?)\b/i],
+    ['substance', /\b(drugs?|drug use|drug content|drug material|substance)/i],
+    ['alcohol', /\b(alcohol|drinking|drunk)/i],
+    ['smoking', /\b(smoking|tobacco)/i],
+    ['gore', /\b(gore|gory|bloody|blood|grisly|gruesome|grotesque)/i],
+    ['violence', /\b(violence|violent|combat|battle sequences|fighting)/i],
+    ['peril', /\b(peril|action|danger|intense sequences|scary action)/i],
+    ['horror', /\b(terror|horror|frightening|scary|creepy|disturbing images|menace)/i],
+    ['crude', /\b(rude|crude|gross|toilet|bodily)\b/i],
+    ['mature', /\b(thematic|mature|suicide|self-harm|sexual assault|sexual violence|abuse|disturbing (content|material|themes)|grief|death)/i],
+];
+export function flagsFromReason(text) {
+    const t = String(text || '');
+    return normalizeFlags(REASON_RULES.filter(([, re]) => re.test(t)).map(([k]) => k));
+}
+
 export function contentIcon(key, size = 18) {
     const ic = CONTENT_ICONS[key];
     if (!ic) return '';
