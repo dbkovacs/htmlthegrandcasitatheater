@@ -23,4 +23,20 @@
         && request.resource.data.updatedAt == request.time;
     }
 
-// Build Timestamp: 12/28/2026, 11:30:00 AM MST
+    // --- Requests to join the family list (from the survey page) ---
+    // Anyone with an anonymous sign-in can send one; only the admin can see or handle them.
+    match /accessRequests/{requestId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['phone', 'familyName', 'carAnswer', 'status', 'createdAt'])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[0-9]{10}$')
+        && request.resource.data.familyName is string
+        && request.resource.data.familyName.size() > 0 && request.resource.data.familyName.size() <= 60
+        && request.resource.data.carAnswer is string
+        && request.resource.data.carAnswer.size() > 0 && request.resource.data.carAnswer.size() <= 100
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+    }
+
+// Build Timestamp: 12/28/2026, 12:30:00 PM MST

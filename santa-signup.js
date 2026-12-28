@@ -1,4 +1,5 @@
 /* /santa-signup.js */
+import { openAccessRequest } from './access-request.js';
 import { db, auth } from './firebase-config.js';
 import { 
     doc, 
@@ -353,7 +354,12 @@ if (santaSignupForm) {
             console.error("Error booking slot:", error);
             // Handle custom transaction errors
             if (error.message === "VERIFICATION_FAILED") {
-                formErrorMessage.textContent = "Phone number not found on the family list. Please try again.";
+                formErrorMessage.textContent = "That number isn't on the family list.";
+                openAccessRequest({
+                    phone: familyPhone,
+                    familyName: submitterName,
+                    onTryAgain: () => { familyPhoneInput.focus(); familyPhoneInput.select(); },
+                });
             } else if (error.message === "SLOT_TAKEN") {
                 formErrorMessage.textContent = "Sorry, that slot was just booked by someone else. Please go back and pick a new time.";
             } else if (error.message.startsWith("CONFIG_ERROR")) {

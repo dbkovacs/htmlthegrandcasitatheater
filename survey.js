@@ -3,6 +3,7 @@ import { db, auth } from './firebase-config.js';
 import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { DAYS, dayLabel } from './survey-math.js';
+import { openAccessRequest, cleanPhone } from './access-request.js';
 
 const form = document.getElementById('survey-form');
 const phoneInput = document.getElementById('family-phone');
@@ -55,11 +56,6 @@ function render() {
     });
 }
 
-function cleanPhone(v) {
-    let d = String(v || '').replace(/\D/g, '');
-    if (d.length === 11 && d.startsWith('1')) d = d.slice(1);
-    return d;
-}
 
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -96,7 +92,8 @@ form.addEventListener('submit', async (e) => {
     } catch (err) {
         console.error('Survey save failed:', err);
         if (err.code === 'permission-denied') {
-            formError.textContent = "That phone number isn't on the family list. Try the number you used for Santa photos, or ask David.";
+            formError.textContent = "That number isn't on the family list.";
+            openAccessRequest({ phone, familyName: name, onTryAgain: () => { phoneInput.focus(); phoneInput.select(); } });
         } else {
             formError.textContent = 'Something went wrong. Please try again.';
         }

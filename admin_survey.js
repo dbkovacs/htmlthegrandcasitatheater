@@ -1,6 +1,6 @@
 /* /admin_survey.js */
 import { db, auth } from './firebase-config.js';
-import { collection, onSnapshot, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, onSnapshot, doc, deleteDoc, updateDoc, query, where, arrayUnion, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { tallyByDay, bestSingleNight, bestPairs, summary, dayLabel } from './survey-math.js';
 
@@ -71,7 +71,55 @@ function render(responses) {
         </div>`).join('') || '<p class="text-gray-400">No answers yet.</p>';
 }
 
+const fmtPhone = (p) => String(p).replace(/^(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
+
+function renderRequests(reqs) {
+    el('requests-section').classList.toggle('hidden', reqs.length === 0);
+    reqs.sort((a, b) => (a.createdAt?.toMillis?.() || 0) - (b.createdAt?.toMillis?.() || 0));
+    el('requests').innerHTML = reqs.map(r => `
+        <div class="bg-black/30 p-3 rounded-lg border border-amber-500/30 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <p class="font-semibold">${esc(r.familyName)} <span class="text-gray-400 font-normal">${esc(fmtPhone(r.phone))}</span></p>
+                <p class="text-sm text-gray-300">Gigi's car: <span class="text-brand-gold">"${esc(r.carAnswer)}"</span></p>
+                <p class="text-xs text-gray-500">${r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : ''}</p>
+            </div>
+            <div class="flex gap-2">
+                <button class="btn-velvet primary text-xs py-1 px-2 approve-req" data-id="${esc(r.id)}" data-phone="${esc(r.phone)}">Add to Family List</button>
+                <button class="btn-velvet text-xs py-1 px-2 dismiss-req" data-id="${esc(r.id)}">Dismiss</button>
+            </div>
+        </div>`).join('');
+}
+
 function initializePage() {
+    onSnapshot(query(collection(db, 'accessRequests'), where('status', '==', 'new')), (snap) => {
+        renderRequests(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    }, (err) => console.error('Could not load access requests:', err));
+
+    el('requests').addEventListener('click', async (e) => {
+        const approve = e.target.closest('.approve-req');
+        const dismiss = e.target.closest('.dismiss-req');
+        const btn = approve || dismiss;
+        if (!btn) return;
+        btn.disabled = true;
+        btn.textContent = approve ? 'Adding...' : 'Dismissing...';
+        try {
+            const reqRef = doc(db, 'accessRequests', btn.dataset.id);
+            if (approve) {
+                // Add the number to the family list and close the request together.
+                const batch = writeBatch(db);
+                batch.update(doc(db, 'settings', 'auction'), { approvedNumbers: arrayUnion(btn.dataset.phone) });
+                batch.update(reqRef, { status: 'approved', handledAt: serverTimestamp() });
+                await batch.commit();
+            } else {
+                await updateDoc(reqRef, { status: 'dismissed', handledAt: serverTimestamp() });
+            }
+        } catch (err) {
+            console.error(err);
+            btn.textContent = 'Failed - try again';
+            btn.disabled = false;
+        }
+    });
+
     onSnapshot(collection(db, 'nightSurvey'), (snap) => {
         render(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     }, (err) => {
