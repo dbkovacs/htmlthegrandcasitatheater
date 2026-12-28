@@ -1,0 +1,26 @@
+// /firestore-rules-nightSurvey.txt
+// ADD this block inside "match /databases/{database}/documents { ... }" in the Firestore rules,
+// next to the other match blocks (for example, just before the Charlotte's Movie Night block).
+// Nothing else in the existing rules changes.
+
+    // --- Movie Night Survey ---
+    // One document per household, keyed by the family phone (10 digits).
+    // The phone is checked against the private family list inside the rule,
+    // so visitors never need to read the list itself.
+    match /nightSurvey/{phone} {
+      allow read, delete: if isAdmin();
+      allow create, update: if request.auth != null
+        && phone in get(/databases/$(database)/documents/settings/auction).data.approvedNumbers
+        && request.resource.data.keys().hasOnly(['name', 'headcount', 'availableDays', 'preferredDay', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.headcount is int
+        && request.resource.data.headcount >= 1 && request.resource.data.headcount <= 20
+        && request.resource.data.availableDays is list
+        && request.resource.data.availableDays.size() >= 1 && request.resource.data.availableDays.size() <= 7
+        && request.resource.data.availableDays.hasOnly(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'])
+        && request.resource.data.preferredDay in request.resource.data.availableDays
+        && request.resource.data.updatedAt == request.time;
+    }
+
+// Build Timestamp: 12/28/2026, 11:30:00 AM MST

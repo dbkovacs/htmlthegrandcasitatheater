@@ -1,0 +1,78 @@
+<!-- /admin_survey.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Night Survey Results - Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="layout-styles.css">
+    <style>
+        .bar { height: 10px; border-radius: 9999px; background: rgba(252, 211, 77, .85); }
+        .bar-pref { height: 10px; border-radius: 9999px; background: #b91c1c; }
+        .result-table td, .result-table th { padding: .6rem .5rem; border-bottom: 1px solid rgba(255,255,255,.06); vertical-align: top; }
+        .result-table th { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: #d1d5db; text-align: left; }
+    </style>
+</head>
+<body class="bg-brand-dark text-white">
+    <div class="container mx-auto px-4 py-8 md:py-16 max-w-5xl">
+        <header class="text-center mb-10">
+            <h1 class="font-cinzel text-4xl md:text-6xl text-brand-gold text-shadow">Survey Results</h1>
+            <p class="text-gray-300 mt-2">Which night works best for movie night</p>
+        </header>
+
+        <main class="bg-brand-card p-6 md:p-8 rounded-2xl shadow-2xl shadow-black/50 border-2 border-yellow-300/10 space-y-10">
+            <div class="flex flex-col md:flex-row justify-between md:items-center gap-4 border-b border-yellow-300/10 pb-4">
+                <p id="totals" class="text-lg text-gray-300">Loading...</p>
+                <div class="flex gap-3">
+                    <a href="survey.html" target="_blank" class="btn-velvet text-sm py-2 px-3">Open Survey</a>
+                    <a href="admin.html" class="btn-velvet text-sm py-2 px-3">Theater Admin</a>
+                    <button id="logout-button" class="btn-velvet text-sm py-2 px-3">Logout</button>
+                </div>
+            </div>
+
+            <section class="grid md:grid-cols-2 gap-6">
+                <div class="bg-black/30 p-5 rounded-lg border border-yellow-300/20">
+                    <h2 class="font-cinzel text-xl text-brand-gold mb-2">Best Single Night</h2>
+                    <div id="best-single" class="text-gray-300">-</div>
+                </div>
+                <div class="bg-black/30 p-5 rounded-lg border border-yellow-300/20">
+                    <h2 class="font-cinzel text-xl text-brand-gold mb-2">Best Two Nights</h2>
+                    <div id="best-pair" class="text-gray-300">-</div>
+                </div>
+            </section>
+
+            <section>
+                <h2 class="font-cinzel text-2xl text-brand-gold mb-4">Night by Night</h2>
+                <div class="overflow-x-auto">
+                    <table class="result-table w-full text-sm">
+                        <thead><tr><th>Night</th><th>Can come (households / people)</th><th>Favorite of</th><th>Can't come</th></tr></thead>
+                        <tbody id="day-table"></tbody>
+                    </table>
+                </div>
+                <p class="text-xs text-gray-400 mt-2">Gold bar: share of households available. Red bar: share who picked it as their favorite.</p>
+            </section>
+
+            <section>
+                <h2 class="font-cinzel text-2xl text-brand-gold mb-4">Top Pairs of Nights</h2>
+                <div id="pair-list" class="space-y-2 text-sm"></div>
+            </section>
+
+            <section>
+                <h2 class="font-cinzel text-2xl text-brand-gold mb-4">Answers</h2>
+                <div id="responses" class="space-y-2 text-sm"></div>
+            </section>
+        </main>
+
+        <footer class="text-center p-4 text-xs text-gray-400 mt-8">
+            <p><a href="index.html" class="hover:text-yellow-300">Back to Main Page</a></p>
+            <p id="build-timestamp" class="mt-2"></p>
+        </footer>
+    </div>
+    <script type="module" src="admin_survey.js"></script>
+</body>
+</html>
+<!-- Build Timestamp: 12/28/2026, 11:30:00 AM MST -->

@@ -6,6 +6,95 @@
 
 import { db } from './firebase-config.js';
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { searchMovies, movieDetails, availabilityTags, howWeWatch, posterImg, esc } from './movie-lookup.js';
+
+// --- Movie Finder (TMDB) ---
+const searchInput = document.getElementById('movie-search');
+const searchResults = document.getElementById('search-results');
+const selectedBox = document.getElementById('selected-movie');
+const movieTitleInput = document.getElementById('movie');
+let pickedMovie = null;   // details of the movie chosen from search
+let searchTimer = null;
+let searchSeq = 0;
+let lastResults = [];
+
+function clearPick() {
+    pickedMovie = null;
+    selectedBox.classList.add('hidden');
+    selectedBox.innerHTML = '';
+}
+
+function renderResults(results) {
+    lastResults = results;
+    if (!results.length) { searchResults.innerHTML = '<p class="text-sm text-gray-400">No matches. You can still type the title below.</p>'; return; }
+    searchResults.innerHTML = results.map(m => `
+        <button type="button" data-id="${m.id}" class="pick-btn w-full text-left flex gap-3 items-start bg-black/30 hover:bg-black/50 border border-yellow-300/10 hover:border-yellow-300/40 rounded-lg p-2 transition">
+            ${posterImg(m.poster, m.title)}
+            <div class="min-w-0">
+                <p class="font-semibold text-brand-gold">${esc(m.title)} <span class="text-gray-400 font-normal">${m.year ? '(' + esc(m.year) + ')' : ''}</span></p>
+                ${availabilityTags(m.availability)}
+            </div>
+        </button>`).join('');
+}
+
+async function pickMovie(id) {
+    searchResults.innerHTML = '';
+    selectedBox.classList.remove('hidden');
+    selectedBox.innerHTML = '<p class="text-sm text-gray-400">Loading movie details...</p>';
+    try {
+        const d = await movieDetails(id);
+        pickedMovie = d;
+        movieTitleInput.value = d.title;
+        searchInput.value = '';
+        selectedBox.innerHTML = `
+            <div class="flex gap-4 items-start bg-black/40 border border-yellow-300/40 rounded-lg p-3">
+                ${posterImg(d.poster, d.title, 'w-20 h-[120px]')}
+                <div class="min-w-0 flex-1">
+                    <p class="font-cinzel text-lg text-brand-gold">${esc(d.title)} ${d.year ? '<span class="text-gray-400 text-sm">(' + esc(d.year) + ')</span>' : ''}</p>
+                    <p class="text-xs text-gray-400">${[d.certification, d.runtime ? d.runtime + ' min' : null].filter(Boolean).map(esc).join(' | ')}</p>
+                    ${availabilityTags(d.availability)}
+                    <button type="button" id="clear-pick" class="text-xs text-gray-400 underline mt-2 hover:text-yellow-300">Not this one</button>
+                </div>
+            </div>`;
+        document.getElementById('clear-pick').addEventListener('click', () => { clearPick(); movieTitleInput.value = ''; searchInput.focus(); });
+    } catch (err) {
+        console.error(err);
+        selectedBox.innerHTML = '<p class="text-sm text-red-400">Could not load that movie. You can still type the title below.</p>';
+        pickedMovie = null;
+    }
+}
+
+if (searchInput) {
+    searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        const q = searchInput.value.trim();
+        if (q.length < 2) { searchResults.innerHTML = ''; return; }
+        searchTimer = setTimeout(async () => {
+            const seq = ++searchSeq;
+            searchResults.innerHTML = '<p class="text-sm text-gray-400">Searching...</p>';
+            try {
+                const { results } = await searchMovies(q);
+                if (seq === searchSeq) renderResults(results || []);
+            } catch (err) {
+                console.error(err);
+                if (seq === searchSeq) searchResults.innerHTML = '<p class="text-sm text-red-400">Movie search is unavailable right now. You can still type the title below.</p>';
+            }
+        }, 350);
+    });
+    // Enter in the search box shouldn't submit the whole form.
+    searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+    searchResults.addEventListener('click', (e) => {
+        const btn = e.target.closest('.pick-btn');
+        if (btn) pickMovie(btn.dataset.id);
+    });
+    // Typing a different title by hand un-links the picked movie.
+    movieTitleInput.addEventListener('input', () => {
+        if (pickedMovie && movieTitleInput.value.trim() !== pickedMovie.title) clearPick();
+    });
+    // Arriving from the browse page with ?tmdb=ID preselects that movie.
+    const preset = new URLSearchParams(location.search).get('tmdb');
+    if (preset && /^\d+$/.test(preset)) pickMovie(preset);
+}
 
 // --- DOM Element References ---
 const form = document.getElementById('signupForm');
@@ -82,12 +171,28 @@ if (form) {
                 status: "pending",
                 submittedAt: serverTimestamp()
             };
+            // Extra details when the movie was picked from search (used by admin to skip poster upload).
+            if (pickedMovie && pickedMovie.title === signupData.movieTitle) {
+                Object.assign(signupData, {
+                    tmdbId: pickedMovie.id,
+                    movieYear: pickedMovie.year || null,
+                    posterURL: pickedMovie.poster || null,
+                    trailerLink: pickedMovie.trailerLink || null,
+                    movieTagline: pickedMovie.tagline || '',
+                    certification: pickedMovie.certification || null,
+                    runtime: pickedMovie.runtime || null,
+                    howWeWatch: howWeWatch(pickedMovie.availability),
+                    includedOn: (pickedMovie.availability && pickedMovie.availability.included) || [],
+                });
+            }
 
             await addDoc(collection(db, "movies"), signupData);
 
             responseMessage.textContent = 'Success! Your movie has been submitted for approval.';
             responseMessage.classList.add('text-green-400');
             form.reset();
+            clearPick();
+            searchResults.innerHTML = '';
             
             // Reset thermostat to default 75F
             const defaultPercent = (75 - minTemp) / (maxTemp - minTemp);

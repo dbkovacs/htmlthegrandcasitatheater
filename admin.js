@@ -140,10 +140,12 @@ async function loadSubmissions() {
             const movieCard = document.createElement('div');
             movieCard.className = 'bg-black/40 p-6 rounded-lg border border-yellow-300/10 space-y-4';
             movieCard.setAttribute('data-id', movieId);
+            if (movie.posterURL) movieCard.setAttribute('data-poster', movie.posterURL);
             movieCard.innerHTML = `
                 <div>
                     <h4 class="font-cinzel text-2xl text-brand-gold">${movie.movieTitle}</h4>
-                    <p class="text-sm text-gray-400">Submitted by: ${movie.hostName}</p>
+                    <p class="text-sm text-gray-400">Submitted by: ${movie.hostName}${movie.movieYear ? ` | ${movie.movieYear}` : ''}${movie.certification ? ` | ${movie.certification}` : ''}</p>
+                    ${movie.howWeWatch ? `<p class="text-sm mt-1 ${movie.howWeWatch === 'included' ? 'text-green-300' : 'text-amber-300'}">${movie.howWeWatch === 'included' ? 'Included: ' + (movie.includedOn || []).join(', ') : movie.howWeWatch === 'rent' ? 'Needs to be rented' : movie.howWeWatch === 'buy' ? 'Needs to be bought' : 'Not streaming anywhere right now'}</p>` : ''}
                     ${movie.noteToDavid ? `<p class="text-sm text-gray-300 mt-2 italic border-l-2 border-yellow-300/20 pl-3"><strong>Note:</strong> ${movie.noteToDavid}</p>` : ''}
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -153,13 +155,13 @@ async function loadSubmissions() {
                     </div>
                     <div>
                         <label for="trailerLink-${movieId}" class="block text-xs font-medium text-gray-300 mb-1 font-cinzel tracking-wider">Trailer Link</label>
-                        <input type="url" id="trailerLink-${movieId}" class="trailer-link-input w-full bg-black/30 border-yellow-300/20 text-white rounded-lg p-2 focus:ring-1 focus:ring-yellow-300 focus:border-yellow-300 transition" placeholder="https://youtube.com/watch?v=...">
+                        <input type="url" id="trailerLink-${movieId}" class="trailer-link-input w-full bg-black/30 border-yellow-300/20 text-white rounded-lg p-2 focus:ring-1 focus:ring-yellow-300 focus:border-yellow-300 transition" placeholder="https://youtube.com/watch?v=..." value="${movie.trailerLink || ''}">
                     </div>
                 </div>
                 <div>
                     <label for="posterFile-${movieId}" class="block text-xs font-medium text-gray-300 mb-1 font-cinzel tracking-wider">Movie Poster</label>
                     <div class="poster-upload-area" id="posterArea-${movieId}">
-                        <span>Drag & Drop Poster Here</span>
+                        <span>${movie.posterURL ? 'Using poster from movie search (drop a file to replace)' : 'Drag & Drop Poster Here'}</span>
                     </div>
                     <input type="file" id="posterFile-${movieId}" class="poster-file-input" accept="image/*" style="display:none;">
                 </div>
@@ -211,14 +213,18 @@ if (submissionsContainer) {
             const showDate = card.querySelector('.show-date-input').value;
             const trailerLink = card.querySelector('.trailer-link-input').value;
             const posterFile = card.querySelector('.poster-file-input').files[0];
-            if (!showDate || !posterFile) {
+            const existingPoster = card.getAttribute('data-poster');
+            if (!showDate || (!posterFile && !existingPoster)) {
                 alert('Please select a show date and a poster image.');
                 e.target.textContent = 'Approve'; e.target.disabled = false; return;
             }
             try {
-                const posterRef = ref(storage, `posters/${movieId}_${posterFile.name}`);
-                await uploadBytes(posterRef, posterFile);
-                const posterURL = await getDownloadURL(posterRef);
+                let posterURL = existingPoster;
+                if (posterFile) {
+                    const posterRef = ref(storage, `posters/${movieId}_${posterFile.name}`);
+                    await uploadBytes(posterRef, posterFile);
+                    posterURL = await getDownloadURL(posterRef);
+                }
                 await updateDoc(doc(db, 'movies', movieId), { status: 'Approved', showDate, trailerLink, posterURL }); 
                 alert('Movie approved successfully!');
                 loadSubmissions();

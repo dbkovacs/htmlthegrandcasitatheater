@@ -1,0 +1,79 @@
+<!-- /browse.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7KP0BL67YF"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7KP0BL67YF');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>On Our Services - The Grand Casita Theater</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="layout-styles.css">
+</head>
+<body class="bg-brand-dark text-white">
+    <div class="container mx-auto px-4 py-8 md:py-16 max-w-6xl">
+        <header class="text-center mb-8">
+            <h1 class="font-cinzel text-4xl md:text-6xl text-brand-gold text-shadow">Now Streaming</h1>
+            <p class="text-xl text-gray-300 mt-2">Movies included with our streaming services. Find one you like and suggest it!</p>
+        </header>
+
+        <div class="flex flex-wrap gap-3 justify-center mb-6">
+            <select id="service" class="bg-black/40 border border-yellow-300/30 text-white rounded-lg p-2">
+                <option value="">All our services</option>
+                <option value="netflix">Netflix</option>
+                <option value="prime">Prime Video</option>
+                <option value="disney">Disney+</option>
+                <option value="hulu">Hulu</option>
+                <option value="appletv">Apple TV+</option>
+                <option value="paramount">Paramount+</option>
+                <option value="peacock">Peacock</option>
+            </select>
+            <select id="genre" class="bg-black/40 border border-yellow-300/30 text-white rounded-lg p-2">
+                <option value="">All genres</option>
+                <option value="28">Action</option>
+                <option value="12">Adventure</option>
+                <option value="16">Animation</option>
+                <option value="35">Comedy</option>
+                <option value="80">Crime</option>
+                <option value="99">Documentary</option>
+                <option value="18">Drama</option>
+                <option value="10751">Family</option>
+                <option value="14">Fantasy</option>
+                <option value="36">History</option>
+                <option value="27">Horror</option>
+                <option value="10402">Music</option>
+                <option value="9648">Mystery</option>
+                <option value="10749">Romance</option>
+                <option value="878">Science Fiction</option>
+                <option value="53">Thriller</option>
+                <option value="10752">War</option>
+                <option value="37">Western</option>
+            </select>
+            <a href="signups.html" class="btn-velvet text-sm py-2 px-4">Search Any Movie</a>
+        </div>
+
+        <p id="status" class="text-center text-gray-400 mb-4"></p>
+        <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+        <div class="text-center mt-8">
+            <button id="more" class="btn-velvet hidden">Show More</button>
+        </div>
+
+        <footer class="text-center p-4 text-xs text-gray-400 mt-8">
+            <p><a href="index.html" class="hover:text-yellow-300">Back to Main Page</a></p>
+            <p class="mt-2">Movie info from TMDB. Streaming availability from JustWatch.</p>
+            <p id="build-timestamp" class="mt-2"></p>
+        </footer>
+    </div>
+    <script type="module" src="browse.js"></script>
+</body>
+</html>
+<!-- Build Timestamp: 12/28/2026, 11:30:00 AM MST -->
