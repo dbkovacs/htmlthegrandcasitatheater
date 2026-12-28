@@ -6,7 +6,7 @@ const { tmdb, providersFor, basic, send, fail, ourProviderIds, OUR_SERVICES } = 
 module.exports = async (req, res) => {
     try {
         const qs = req.query || {};
-        const page = Math.min(Math.max(parseInt(qs.page, 10) || 1, 1), 20);
+        const page = Math.min(Math.max(parseInt(qs.page, 10) || 1, 1), 60);
         const genre = /^\d+$/.test(qs.genre || '') ? qs.genre : '';
         const service = /^[a-z]+$/.test(qs.service || '') ? qs.service : '';
         const year = /^(19|20)\d{2}$/.test(qs.year || '') ? qs.year : '';
@@ -28,7 +28,7 @@ module.exports = async (req, res) => {
             'primary_release_date.gte': newest && !year ? threeYearsStart : '',
             // Release Date (no year picked) needs real audience interest, or brand-new obscure titles crowd out
             // everything; a single picked year can go lower since it's sorted by popularity.
-            'vote_count.gte': newest && !year ? String(parseInt(qs.minvotes, 10) || 100) : (newest || year ? '25' : '150'),
+            'vote_count.gte': newest && !year ? '100' : (newest || year ? '25' : '150'),
             include_adult: 'false',
             language: 'en-US',
             page: String(page),
@@ -47,7 +47,7 @@ module.exports = async (req, res) => {
         });
         send(res, 200, {
             page,
-            totalPages: Math.min(data.total_pages || 0, 20),
+            totalPages: Math.min(data.total_pages || 0, 60),
             results,
             attribution: 'Streaming data from JustWatch via TMDB',
         }, 21600);
