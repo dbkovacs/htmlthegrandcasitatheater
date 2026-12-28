@@ -26,8 +26,9 @@ module.exports = async (req, res) => {
             sort_by: newest ? 'primary_release_date.desc' : 'popularity.desc',
             'primary_release_date.lte': newest ? today : '',
             'primary_release_date.gte': newest && !year ? threeYearsStart : '',
-            // Fewer votes needed for brand-new or single-year lists, which haven't piled up ratings yet.
-            'vote_count.gte': newest || year ? '25' : '150',
+            // Release Date (no year picked) needs real audience interest, or brand-new obscure titles crowd out
+            // everything; a single picked year can go lower since it's sorted by popularity.
+            'vote_count.gte': newest && !year ? String(parseInt(qs.minvotes, 10) || 100) : (newest || year ? '25' : '150'),
             include_adult: 'false',
             language: 'en-US',
             page: String(page),
