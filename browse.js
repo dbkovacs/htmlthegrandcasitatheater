@@ -1,5 +1,7 @@
 /* /browse.js */
-import { onOurServices, searchMovies, availabilityTags, posterImg, esc } from './movie-lookup.js';
+import { onOurServices, searchMovies, movieDetails, availabilityTags, posterImg, esc, ratingBadge, contentNotes, historyRibbon } from './movie-lookup.js';
+import { toggleVote, myVotes } from './movie-votes.js';
+import { loadHistory, historyFor, fmtDate } from './movie-history.js';
 
 const grid = document.getElementById('grid');
 const statusEl = document.getElementById('status');
@@ -17,6 +19,9 @@ let loading = false;
 let seq = 0;
 let sort = '';
 let year = '';
+let family = false;
+let history = [];
+const familyChip = document.getElementById('family-chip');
 
 // Year buttons: this year and the two before it.
 const thisYear = new Date().getFullYear();
@@ -25,18 +30,75 @@ yearChips.innerHTML = [thisYear, thisYear - 1, thisYear - 2]
 const yearButtons = [...yearChips.querySelectorAll('.year-chip')];
 
 function card(m) {
+    const h = historyFor(m, history);
     return `
-        <div class="bg-brand-card rounded-lg border-2 border-yellow-300/10 hover:border-yellow-300/40 transition p-2 flex flex-col">
-            ${posterImg(m.poster, m.title, 'w-full aspect-[2/3] h-auto')}
+        <div class="bg-brand-card rounded-lg border-2 ${h && h.status === 'watched' ? 'border-red-700/40 opacity-80' : 'border-yellow-300/10'} hover:border-yellow-300/40 hover:opacity-100 transition p-2 flex flex-col">
+            <div class="relative">${posterImg(m.poster, m.title, 'w-full aspect-[2/3] h-auto')}${historyRibbon(h, fmtDate)}</div>
             <p class="font-cinzel text-brand-gold mt-2 leading-tight">${esc(m.title)}</p>
-            <p class="text-xs text-gray-400">${[m.year, m.rating ? m.rating + '/10' : null].filter(Boolean).map(esc).join(' | ')}</p>
+            <p class="text-xs text-gray-400 flex items-center gap-1.5 flex-wrap">${ratingBadge(m.certification)}<span>${[m.year, m.rating ? m.rating + '/10' : null].filter(Boolean).map(esc).join(' | ')}</span></p>
             ${availabilityTags(m.availability)}
+            ${contentNotes(m)}
             <p class="text-xs text-gray-400 mt-2 line-clamp-3" title="${esc(m.overview)}">${esc(m.overview)}</p>
-            <a href="signups.html?tmdb=${encodeURIComponent(m.id)}" class="btn-velvet primary text-xs py-1 px-2 text-center block" style="margin-top:auto;padding-top:.35rem">Suggest This</a>
+            <a href="signups.html?tmdb=${encodeURIComponent(m.id)}" class="btn-velvet primary text-xs py-1 px-2 text-center block" style="margin-top:auto;padding-top:.35rem">${h && h.status === 'watched' ? 'Suggest Again' : 'Suggest This'}</a>
         </div>`;
 }
 
+// --- Suggested: pending suggestions from the family, with a Vote button ---
+function voteButton(docId) {
+    const voted = myVotes().has(docId);
+    return `<button type="button" class="vote-btn btn-velvet ${voted ? '' : 'primary'} text-xs py-1 px-2 w-full" data-id="${esc(docId)}" style="margin-top:auto">${voted ? 'Voted &#10003; (tap to undo)' : 'Vote for This'}</button>`;
+}
+
+function suggestedCard(m, e) {
+    return `
+        <div class="bg-brand-card rounded-lg border-2 border-amber-500/30 hover:border-yellow-300/50 transition p-2 flex flex-col">
+            <div class="relative">${posterImg(m.poster, m.title, 'w-full aspect-[2/3] h-auto')}${historyRibbon({ status: 'suggested' }, () => '')}</div>
+            <p class="font-cinzel text-brand-gold mt-2 leading-tight">${esc(m.title)}</p>
+            <p class="text-xs text-gray-400 flex items-center gap-1.5 flex-wrap">${ratingBadge(m.certification)}<span>${[m.year, m.rating ? m.rating + '/10' : null].filter(Boolean).map(esc).join(' | ')}</span></p>
+            ${m.availability ? availabilityTags(m.availability) : ''}
+            ${contentNotes(m)}
+            <p class="text-xs text-gray-300 mt-2">Suggested by <span class="text-brand-gold">${esc(e.hostName || 'family')}</span></p>
+            ${e.greeting ? `<p class="text-xs text-gray-400 italic line-clamp-2">"${esc(e.greeting)}"</p>` : ''}
+            <div class="mt-2" style="margin-top:auto;padding-top:.5rem">${voteButton(e.docId)}</div>
+        </div>`;
+}
+
+async function loadSuggested() {
+    const mySeq = ++seq;
+    loading = true;
+    grid.innerHTML = '';
+    moreBtn.classList.add('hidden');
+    statusEl.textContent = 'Loading suggestions...';
+    const pending = history.filter(e => e.status === 'pending')
+        .sort((a, b) => (a.submittedAt?.toMillis?.() || 0) - (b.submittedAt?.toMillis?.() || 0));
+    const cards = await Promise.all(pending.map(async e => {
+        let m = { title: e.movieTitle, poster: e.posterURL || null, year: e.movieYear || null, certification: e.certification || null, contentFlags: e.contentFlags || [], imdbId: e.imdbId || null };
+        if (e.tmdbId) { try { m = { ...m, ...(await movieDetails(e.tmdbId)) }; } catch { /* keep stored info */ } }
+        return suggestedCard(m, e);
+    }));
+    if (mySeq !== seq) return;
+    loading = false;
+    grid.innerHTML = cards.join('');
+    statusEl.textContent = pending.length
+        ? `${pending.length} suggestion${pending.length === 1 ? '' : 's'} so far. One vote per household per movie.`
+        : 'No suggestions yet. Search above and be the first!';
+}
+
+grid.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.vote-btn');
+    if (!btn) return;
+    btn.disabled = true;
+    const original = btn.innerHTML;
+    btn.textContent = 'Saving...';
+    const result = await toggleVote(btn.dataset.id);
+    if (result === 'error') { btn.textContent = 'Could not save - try again'; btn.disabled = false; return; }
+    btn.outerHTML = voteButton(btn.dataset.id);
+    if (result === null) { /* cancelled or not on list: button restored */ }
+    void original;
+});
+
 async function load(reset) {
+    if (sort === 'suggested') return loadSuggested();
     if (loading && !reset) return;
     const mySeq = reset ? ++seq : seq;
     if (reset) { page = 0; totalPages = 1; grid.innerHTML = ''; }
@@ -44,7 +106,7 @@ async function load(reset) {
     statusEl.textContent = 'Loading...';
     moreBtn.classList.add('hidden');
     try {
-        const data = await onOurServices({ page: page + 1, genre: genreSel.value, service: serviceSel.value, year, sort });
+        const data = await onOurServices({ page: page + 1, genre: genreSel.value, service: serviceSel.value, year, sort, family });
         if (mySeq !== seq) return;
         page = data.page;
         totalPages = data.totalPages;
@@ -111,8 +173,16 @@ serviceSel.addEventListener('change', () => { clearSearch(); load(true); });
 genreSel.addEventListener('change', () => { clearSearch(); load(true); });
 moreBtn.addEventListener('click', () => load(false));
 
+familyChip.addEventListener('click', () => {
+    family = !family;
+    familyChip.classList.toggle('active', family);
+    clearSearch();
+    load(true);
+});
+
 const ts = document.getElementById('build-timestamp');
 if (ts) ts.textContent = `Build: ${new Date().toLocaleString()}`;
-load(true);
+// Load our movie-night history first so posters can show WATCHED / COMING UP banners.
+loadHistory().then(h => { history = h; load(true); });
 
 /* Build Timestamp: 12/28/2026, 12:40:00 PM MST */

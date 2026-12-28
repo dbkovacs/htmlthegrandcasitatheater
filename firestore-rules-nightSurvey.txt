@@ -39,4 +39,18 @@
         && request.resource.data.createdAt == request.time;
     }
 
-// Build Timestamp: 12/28/2026, 12:30:00 PM MST
+    // --- Votes on suggested movies: one per household per movie ---
+    // Document ID is "{movieId}_{phone}". Only the admin can read votes (keeps phones private).
+    match /movieVotes/{voteId} {
+      allow read: if isAdmin();
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['movieId', 'phone', 'createdAt'])
+        && voteId == request.resource.data.movieId + '_' + request.resource.data.phone
+        && request.resource.data.phone in get(/databases/$(database)/documents/settings/auction).data.approvedNumbers
+        && get(/databases/$(database)/documents/movies/$(request.resource.data.movieId)).data.status == 'pending'
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin()
+        || (request.auth != null && resource.data.phone in get(/databases/$(database)/documents/settings/auction).data.approvedNumbers);
+    }
+
+// Build Timestamp: 12/28/2026, 1:05:00 PM MST

@@ -133,8 +133,25 @@ async function loadSubmissions() {
             return;
         }
 
+        // Votes per suggestion (admin-only collection), with household names from the night survey.
+        const votesByMovie = {};
+        try {
+            const [voteSnap, surveySnap] = await Promise.all([getDocs(collection(db, 'movieVotes')), getDocs(collection(db, 'nightSurvey'))]);
+            const names = {};
+            surveySnap.forEach(d => { names[d.id] = d.data().name; });
+            voteSnap.forEach(d => {
+                const v = d.data();
+                (votesByMovie[v.movieId] = votesByMovie[v.movieId] || []).push(names[v.phone] || `phone ending ${String(v.phone).slice(-4)}`);
+            });
+        } catch (err) { console.warn('Could not load votes:', err); }
+
+        // Most-voted suggestions first.
+        const pendingDocs = [];
+        querySnapshot.forEach(d => pendingDocs.push(d));
+        pendingDocs.sort((a, b) => (votesByMovie[b.id] || []).length - (votesByMovie[a.id] || []).length);
+
         submissionsContainer.innerHTML = ''; // Clear loading message
-        querySnapshot.forEach((doc) => {
+        pendingDocs.forEach((doc) => {
             const movie = doc.data();
             const movieId = doc.id;
             const movieCard = document.createElement('div');
@@ -145,6 +162,8 @@ async function loadSubmissions() {
                 <div>
                     <h4 class="font-cinzel text-2xl text-brand-gold">${movie.movieTitle}</h4>
                     <p class="text-sm text-gray-400">Submitted by: ${movie.hostName}${movie.movieYear ? ` | ${movie.movieYear}` : ''}${movie.certification ? ` | ${movie.certification}` : ''}</p>
+                    <p class="text-sm mt-1 text-brand-gold font-semibold">${(votesByMovie[movieId] || []).length} vote${(votesByMovie[movieId] || []).length === 1 ? '' : 's'}${(votesByMovie[movieId] || []).length ? `: <span class="font-normal text-gray-300">${(votesByMovie[movieId] || []).join(', ')}</span>` : ''}</p>
+                    ${movie.contentFlags && movie.contentFlags.length ? `<p class="text-sm mt-1 text-red-300">Heads-up: ${movie.contentFlags.join(', ')}</p>` : ''}
                     ${movie.howWeWatch ? `<p class="text-sm mt-1 ${movie.howWeWatch === 'included' ? 'text-green-300' : 'text-amber-300'}">${movie.howWeWatch === 'included' ? 'Included: ' + (movie.includedOn || []).join(', ') : movie.howWeWatch === 'rent' ? 'Needs to be rented' : movie.howWeWatch === 'buy' ? 'Needs to be bought' : 'Not streaming anywhere right now'}</p>` : ''}
                     ${movie.noteToDavid ? `<p class="text-sm text-gray-300 mt-2 italic border-l-2 border-yellow-300/20 pl-3"><strong>Note:</strong> ${movie.noteToDavid}</p>` : ''}
                 </div>

@@ -1,7 +1,7 @@
 /* /api/on-our-services.js */
 // GET /api/on-our-services?page=1&genre=35&service=netflix
 // Popular movies included with at least one of our subscriptions (US).
-const { tmdb, providersFor, basic, send, fail, ourProviderIds, OUR_SERVICES } = require('./_tmdb');
+const { tmdb, extrasFor, basic, send, fail, ourProviderIds, OUR_SERVICES } = require('./_tmdb');
 
 module.exports = async (req, res) => {
     try {
@@ -12,6 +12,7 @@ module.exports = async (req, res) => {
         const year = /^(19|20)\d{2}$/.test(qs.year || '') ? qs.year : '';
         // "newest" = Release Date button: released this year or the two before, newest first.
         const newest = qs.sort === 'newest';
+        const family = qs.family === '1';   // Family-friendly: US rating PG-13 or lower
         const today = new Date().toISOString().slice(0, 10);
         const threeYearsStart = `${new Date().getFullYear() - 2}-01-01`;
         const ids = await ourProviderIds(service);
@@ -22,6 +23,8 @@ module.exports = async (req, res) => {
             with_watch_providers: ids.join('|'),
             with_watch_monetization_types: 'flatrate|free|ads',
             with_genres: genre,
+            certification_country: family ? 'US' : '',
+            'certification.lte': family ? 'PG-13' : '',
             primary_release_year: year,
             sort_by: newest ? 'primary_release_date.desc' : 'popularity.desc',
             'primary_release_date.lte': newest ? today : '',
@@ -34,7 +37,7 @@ module.exports = async (req, res) => {
             page: String(page),
         });
         const checked = await Promise.all((data.results || []).map(basic).map(async m => {
-            try { return { ...m, availability: await providersFor(m.id) }; }
+            try { return { ...m, ...(await extrasFor(m.id)) }; }
             catch { return { ...m, availability: null }; }
         }));
         // TMDB's discover filter is loose: a movie that is merely rentable on one of these providers
@@ -43,6 +46,7 @@ module.exports = async (req, res) => {
         const wanted = service ? (OUR_SERVICES.find(s => s.key === service) || {}).label : null;
         const results = checked.filter(m => {
             const inc = (m.availability && m.availability.included) || [];
+            if (family && ['R', 'NC-17'].includes(m.certification)) return false;
             return wanted ? inc.includes(wanted) : inc.length > 0;
         });
         send(res, 200, {

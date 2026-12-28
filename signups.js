@@ -6,7 +6,10 @@
 
 import { db } from './firebase-config.js';
 import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { searchMovies, movieDetails, availabilityTags, howWeWatch, posterImg, esc } from './movie-lookup.js';
+import { searchMovies, movieDetails, availabilityTags, howWeWatch, posterImg, esc, ratingBadge, ratingMeaning, contentNotes, historyRibbon, isAdultRating } from './movie-lookup.js';
+import { loadHistory, historyFor, fmtDate } from './movie-history.js';
+let history = [];
+loadHistory().then(h => { history = h; });
 
 // --- Movie Finder (TMDB) ---
 const searchInput = document.getElementById('movie-search');
@@ -29,10 +32,11 @@ function renderResults(results) {
     if (!results.length) { searchResults.innerHTML = '<p class="text-sm text-gray-400">No matches. You can still type the title below.</p>'; return; }
     searchResults.innerHTML = results.map(m => `
         <button type="button" data-id="${m.id}" class="pick-btn w-full text-left flex gap-3 items-start bg-black/30 hover:bg-black/50 border border-yellow-300/10 hover:border-yellow-300/40 rounded-lg p-2 transition">
-            ${posterImg(m.poster, m.title)}
+            <div class="relative flex-shrink-0">${posterImg(m.poster, m.title)}${historyRibbon(historyFor(m, history), () => '')}</div>
             <div class="min-w-0">
-                <p class="font-semibold text-brand-gold">${esc(m.title)} <span class="text-gray-400 font-normal">${m.year ? '(' + esc(m.year) + ')' : ''}</span></p>
+                <p class="font-semibold text-brand-gold">${esc(m.title)} <span class="text-gray-400 font-normal">${m.year ? '(' + esc(m.year) + ')' : ''}</span> ${ratingBadge(m.certification)}</p>
                 ${availabilityTags(m.availability)}
+                ${contentNotes(m)}
             </div>
         </button>`).join('');
 }
@@ -48,11 +52,21 @@ async function pickMovie(id) {
         searchInput.value = '';
         selectedBox.innerHTML = `
             <div class="flex gap-4 items-start bg-black/40 border border-yellow-300/40 rounded-lg p-3">
-                ${posterImg(d.poster, d.title, 'w-20 h-[120px]')}
+                <div class="relative flex-shrink-0">${posterImg(d.poster, d.title, 'w-20 h-[120px]')}${historyRibbon(historyFor(d, history), () => '')}</div>
                 <div class="min-w-0 flex-1">
                     <p class="font-cinzel text-lg text-brand-gold">${esc(d.title)} ${d.year ? '<span class="text-gray-400 text-sm">(' + esc(d.year) + ')</span>' : ''}</p>
-                    <p class="text-xs text-gray-400">${[d.certification, d.runtime ? d.runtime + ' min' : null].filter(Boolean).map(esc).join(' | ')}</p>
+                    <p class="text-xs text-gray-400 flex items-center gap-1.5">${ratingBadge(d.certification)}<span>${[d.runtime ? d.runtime + ' min' : null].filter(Boolean).map(esc).join(' | ')}</span></p>
+                    <p class="text-xs text-gray-300 mt-1">${esc(ratingMeaning(d.certification))}</p>
                     ${availabilityTags(d.availability)}
+                    ${contentNotes(d, { long: true })}
+                    ${(() => {
+                        const h = historyFor(d, history);
+                        if (h && h.status === 'watched') return `<p class="text-sm font-semibold text-red-300 mt-2">We already watched this on ${esc(fmtDate(h.date))}.</p>`;
+                        if (h && h.status === 'scheduled') return `<p class="text-sm font-semibold text-green-300 mt-2">Already scheduled for ${esc(fmtDate(h.date))}.</p>`;
+                        if (h && h.status === 'suggested') return `<p class="text-sm font-semibold text-amber-300 mt-2">Someone already suggested this one.</p>`;
+                        return '';
+                    })()}
+                    ${isAdultRating(d.certification) ? '<p class="text-sm text-red-300 mt-2">Heads up: this is an adults-only pick. Please make sure it suits everyone coming.</p>' : ''}
                     <button type="button" id="clear-pick" class="text-xs text-gray-400 underline mt-2 hover:text-yellow-300">Not this one</button>
                 </div>
             </div>`;
@@ -180,6 +194,8 @@ if (form) {
                     trailerLink: pickedMovie.trailerLink || null,
                     movieTagline: pickedMovie.tagline || '',
                     certification: pickedMovie.certification || null,
+                    contentFlags: pickedMovie.contentFlags || [],
+                    imdbId: pickedMovie.imdbId || null,
                     runtime: pickedMovie.runtime || null,
                     howWeWatch: howWeWatch(pickedMovie.availability),
                     includedOn: (pickedMovie.availability && pickedMovie.availability.included) || [],

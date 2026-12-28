@@ -54,6 +54,49 @@ function summarizeProviders(us) {
     return { included, rent: storeNames(us.rent), buy: storeNames(us.buy), link: us.link || null };
 }
 
+// --- Ratings and content heads-up ---
+// Official US rating from TMDB's release data. TMDB doesn't carry the MPA's written reason,
+// so "contentFlags" come from TMDB's user keywords and are a heads-up, not an official rating reason.
+const RATING_ORDER = ['G', 'PG', 'PG-13', 'R', 'NC-17'];
+function certificationFrom(releaseDates) {
+    const us = ((releaseDates && releaseDates.results) || []).find(r => r.iso_3166_1 === 'US');
+    if (!us) return { certification: null, descriptors: [] };
+    const rel = us.release_dates || [];
+    // Prefer theatrical (3), then limited (2), digital (4), physical (5), TV (6), premiere (1).
+    const pref = [3, 2, 4, 5, 6, 1];
+    const sorted = [...rel].filter(r => r.certification).sort((a, b) => pref.indexOf(a.type) - pref.indexOf(b.type));
+    const hit = sorted[0];
+    const descriptors = uniq(rel.flatMap(r => (r.descriptors || []).map(d => typeof d === 'string' ? d : (d && (d.name || d.descriptor)) || '')).filter(Boolean));
+    return { certification: hit ? hit.certification.trim() : null, descriptors };
+}
+
+const FLAG_RULES = [
+    { flag: 'Sex & nudity', match: /\b(sex|sexual|sexuality|sex scene|nudity|nude|naked|erotic|erotica|softcore|stripper|strip club|striptease|prostitut\w*|orgy|threesome|pornograph\w*|lingerie|sex worker)\b/i },
+    { flag: 'Sexual violence', match: /\b(rape|sexual assault|sexual abuse|sexual violence|molestation)\b/i },
+    { flag: 'Strong violence or gore', match: /\b(gore|gory|graphic violence|torture|brutality|massacre|splatter|dismemberment|decapitation|bloody violence|ultraviolence|extreme violence|mutilation|cannibal\w*)\b/i },
+    { flag: 'Drug use', match: /\b(drug use|drugs|drug addiction|cocaine|heroin|meth|methamphetamine|overdose|drug dealer|drug abuse|marijuana)\b/i },
+    { flag: 'Strong language', match: /\b(profanity|swearing|foul language|vulgarity)\b/i },
+    { flag: 'Suicide or self-harm', match: /\b(suicide|self harm|self-harm)\b/i },
+];
+function contentFlags(keywords) {
+    const names = ((keywords && (keywords.keywords || keywords.results)) || []).map(k => k.name || '');
+    return FLAG_RULES.filter(r => names.some(n => r.match.test(n))).map(r => r.flag);
+}
+
+// One TMDB call per movie: where it streams, its rating and content heads-up.
+async function extrasFor(id) {
+    const m = await tmdb(`/movie/${id}`, { append_to_response: 'watch/providers,release_dates,keywords,external_ids' });
+    const cert = certificationFrom(m.release_dates);
+    const wp = m['watch/providers'] && m['watch/providers'].results && m['watch/providers'].results.US;
+    return {
+        availability: summarizeProviders(wp),
+        certification: cert.certification,
+        ratingDescriptors: cert.descriptors,
+        contentFlags: contentFlags(m.keywords),
+        imdbId: (m.external_ids && m.external_ids.imdb_id) || m.imdb_id || null,
+    };
+}
+
 async function providersFor(id) {
     const data = await tmdb(`/movie/${id}/watch/providers`);
     return summarizeProviders(data.results && data.results.US);
@@ -97,6 +140,6 @@ async function ourProviderIds(onlyKey) {
     return uniq(keys.flatMap(k => providerIdCache[k]));
 }
 
-module.exports = { tmdb, providersFor, summarizeProviders, basic, send, fail, ourProviderIds, OUR_SERVICES, IMG };
+module.exports = { tmdb, providersFor, summarizeProviders, basic, send, fail, ourProviderIds, OUR_SERVICES, IMG, extrasFor, certificationFrom, contentFlags, RATING_ORDER };
 
 /* Build Timestamp: 12/28/2026, 11:30:00 AM MST */

@@ -1,6 +1,6 @@
 /* /api/movie-search.js */
 // GET /api/movie-search?q=jaws  -> up to 8 matches, each with where it streams for us.
-const { tmdb, providersFor, basic, send, fail } = require('./_tmdb');
+const { tmdb, extrasFor, basic, send, fail } = require('./_tmdb');
 
 module.exports = async (req, res) => {
     try {
@@ -9,7 +9,7 @@ module.exports = async (req, res) => {
         const data = await tmdb('/search/movie', { query: q, include_adult: 'false', language: 'en-US', region: 'US' });
         const top = (data.results || []).slice(0, 8).map(basic);
         const withProviders = await Promise.all(top.map(async m => {
-            try { return { ...m, availability: await providersFor(m.id) }; }
+            try { return { ...m, ...(await extrasFor(m.id)) }; }
             catch { return { ...m, availability: null }; }
         }));
         send(res, 200, { results: withProviders, attribution: 'Streaming data from JustWatch via TMDB' }, 3600);

@@ -12,8 +12,8 @@ export async function getJSON(url) {
 
 export const searchMovies = (q) => getJSON(`/api/movie-search?q=${encodeURIComponent(q)}`);
 export const movieDetails = (id) => getJSON(`/api/movie-details?id=${encodeURIComponent(id)}`);
-export const onOurServices = ({ page = 1, genre = '', service = '', year = '', sort = '' } = {}) =>
-    getJSON(`/api/on-our-services?page=${page}&genre=${encodeURIComponent(genre)}&service=${encodeURIComponent(service)}&year=${encodeURIComponent(year)}&sort=${encodeURIComponent(sort)}`);
+export const onOurServices = ({ page = 1, genre = '', service = '', year = '', sort = '', family = false } = {}) =>
+    getJSON(`/api/on-our-services?page=${page}&genre=${encodeURIComponent(genre)}&service=${encodeURIComponent(service)}&year=${encodeURIComponent(year)}&sort=${encodeURIComponent(sort)}${family ? '&family=1' : ''}`);
 
 // Colored tags: green = included with a subscription we pay for, amber = rent, gray = buy only.
 export function availabilityTags(a) {
@@ -25,6 +25,55 @@ export function availabilityTags(a) {
     if (a.buy && a.buy.length && !(a.included && a.included.length)) parts.push(tag('bg-gray-700/70 text-gray-200 border border-gray-500/50', 'Buy: ' + a.buy.slice(0, 3).join(', ')));
     if (!parts.length) parts.push(tag('bg-red-900/50 text-red-200 border border-red-500/40', 'Not available to stream right now'));
     return `<div class="flex flex-wrap gap-1 mt-1">${parts.join('')}</div>`;
+}
+
+// --- Ratings ---
+const RATING_INFO = {
+    'G': { cls: 'bg-green-700 text-white', meaning: 'General audiences. Fine for all ages.' },
+    'PG': { cls: 'bg-green-800 text-green-100', meaning: 'Parental guidance suggested. Some material may not suit young children.' },
+    'PG-13': { cls: 'bg-amber-600 text-black', meaning: 'Parents strongly cautioned. Some material may be inappropriate under 13.' },
+    'R': { cls: 'bg-red-700 text-white', meaning: 'Restricted. Adult material; under 17 needs a parent.' },
+    'NC-17': { cls: 'bg-red-950 text-red-100 border border-red-400', meaning: 'Adults only.' },
+};
+
+export function ratingBadge(cert) {
+    const info = RATING_INFO[cert];
+    const label = cert || 'Not rated';
+    const cls = info ? info.cls : 'bg-gray-600 text-gray-100';
+    return `<span class="inline-block text-xs font-black px-1.5 py-0.5 rounded ${cls}" title="${esc(info ? info.meaning : 'No US rating on file')}">${esc(label)}</span>`;
+}
+
+export function ratingMeaning(cert) {
+    return (RATING_INFO[cert] && RATING_INFO[cert].meaning) || 'No US rating on file. Check the Parents Guide.';
+}
+
+// Content heads-up line (from TMDB's community tags, not the official MPA reason).
+export function contentNotes(m, { long = false } = {}) {
+    const flags = [...(m.ratingDescriptors || []), ...(m.contentFlags || [])];
+    const guide = m.imdbId ? ` <a href="https://www.imdb.com/title/${esc(m.imdbId)}/parentalguide" target="_blank" rel="noopener" class="underline hover:text-yellow-300">Parents Guide</a>` : '';
+    if (flags.length) {
+        return `<p class="text-xs text-red-300 mt-1"><span class="font-semibold">Heads-up:</span> ${flags.map(esc).join(', ')}.${guide}</p>`;
+    }
+    return long
+        ? `<p class="text-xs text-gray-400 mt-1">No content warnings tagged. Tags can be incomplete.${guide}</p>`
+        : (guide ? `<p class="text-xs text-gray-400 mt-1">${guide.trim()}</p>` : '');
+}
+
+export const isAdultRating = (cert) => cert === 'R' || cert === 'NC-17';
+
+// Diagonal banner across a poster: WATCHED / COMING UP / SUGGESTED.
+export function historyRibbon(h, fmt) {
+    if (!h) return '';
+    const styles = {
+        watched: ['WATCHED', 'bg-red-700/95 text-white'],
+        scheduled: ['COMING UP', 'bg-green-700/95 text-white'],
+        suggested: ['SUGGESTED', 'bg-amber-500/95 text-black'],
+    }[h.status];
+    if (!styles) return '';
+    const sub = h.date ? `<span class="block text-[10px] font-semibold tracking-normal">${esc(fmt(h.date))}</span>` : '';
+    return `<div class="pointer-events-none absolute inset-0 overflow-hidden rounded">
+        <div class="absolute top-[22%] -left-[30%] w-[160%] -rotate-[30deg] text-center font-black tracking-widest text-sm py-1 shadow-lg ${styles[1]}">${styles[0]}${sub}</div>
+    </div>`;
 }
 
 export function howWeWatch(a) {
