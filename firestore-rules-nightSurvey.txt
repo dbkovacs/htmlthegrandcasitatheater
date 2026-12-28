@@ -1,4 +1,9 @@
 // /firestore-rules-nightSurvey.txt
+// CHANGE inside match /movies/{movieId}: replace "allow update, delete: if isAdmin();" with:
+//      allow update: if isAdmin();
+//      allow delete: if isAdmin() || (request.auth != null && resource.data.status == 'pending' && resource.data.get('ownerUid', '') == request.auth.uid);
+// (lets the device that suggested a movie remove it while it's still pending)
+
 // ADD this block inside "match /databases/{database}/documents { ... }" in the Firestore rules,
 // next to the other match blocks (for example, just before the Charlotte's Movie Night block).
 // Nothing else in the existing rules changes.

@@ -234,8 +234,10 @@ if (submissionsContainer) {
             const posterFile = card.querySelector('.poster-file-input').files[0];
             const existingPoster = card.getAttribute('data-poster');
             if (!showDate || (!posterFile && !existingPoster)) {
-                alert('Please select a show date and a poster image.');
-                e.target.textContent = 'Approve'; e.target.disabled = false; return;
+                e.target.textContent = !showDate ? 'Pick a show date first' : 'Add a poster first';
+                e.target.disabled = false;
+                setTimeout(() => { if (e.target.isConnected) e.target.textContent = 'Approve'; }, 3000);
+                return;
             }
             try {
                 let posterURL = existingPoster;
@@ -245,22 +247,36 @@ if (submissionsContainer) {
                     posterURL = await getDownloadURL(posterRef);
                 }
                 await updateDoc(doc(db, 'movies', movieId), { status: 'Approved', showDate, trailerLink, posterURL }); 
-                alert('Movie approved successfully!');
                 loadSubmissions();
                 loadApprovedMovies();
             } catch (error) {
                 console.error('Error approving movie:', error);
-                alert('An error occurred.');
-                e.target.textContent = 'Approve'; e.target.disabled = false;
+                e.target.textContent = 'Approve failed - try again'; e.target.disabled = false;
             }
         }
         if (e.target.classList.contains('decline-btn')) {
-            if (confirm('Are you sure you want to decline this movie?')) {
-                try {
-                    await deleteDoc(doc(db, 'movies', movieId));
-                    alert('Submission declined and deleted.');
-                    loadSubmissions();
-                } catch (error) { console.error('Error declining movie:', error); alert('An error occurred.'); }
+            // Two taps instead of a browser confirm() pop-up (those can be silently blocked).
+            const btn = e.target;
+            if (btn.dataset.armed !== '1') {
+                btn.dataset.armed = '1';
+                btn.textContent = 'Tap again to decline';
+                btn.classList.add('primary');
+                setTimeout(() => { if (btn.isConnected && btn.dataset.armed === '1') { btn.dataset.armed = ''; btn.textContent = 'Decline'; btn.classList.remove('primary'); } }, 5000);
+                return;
+            }
+            btn.disabled = true;
+            btn.textContent = 'Declining...';
+            try {
+                await deleteDoc(doc(db, 'movies', movieId));
+                // Clear this suggestion's votes too.
+                const votes = await getDocs(query(collection(db, 'movieVotes'), where('movieId', '==', movieId)));
+                await Promise.all(votes.docs.map(v => deleteDoc(v.ref)));
+                loadSubmissions();
+            } catch (error) {
+                console.error('Error declining movie:', error);
+                btn.disabled = false;
+                btn.dataset.armed = '';
+                btn.textContent = 'Decline failed - try again';
             }
         }
     });
@@ -622,7 +638,6 @@ if (approvedMoviesContainer) {
             try {
                 const reservationDocRef = doc(db, 'movies', movieId, 'reservations', resId);
                 await updateDoc(reservationDocRef, { name, seats }); // Update with array of objects
-                alert("Reservation updated successfully!");
                 loadApprovedMovies(); // Reload to reflect changes
             } catch (error) {
                 console.error("Error updating reservation:", error);
@@ -633,7 +648,14 @@ if (approvedMoviesContainer) {
         }
 
         if (e.target.classList.contains('delete-reservation-btn')) {
-            if (confirm('Are you sure you want to delete this reservation?')) {
+            // Two taps instead of a confirm() pop-up.
+            if (e.target.dataset.armed !== '1') {
+                e.target.dataset.armed = '1';
+                e.target.textContent = 'Tap again';
+                setTimeout(() => { if (e.target.isConnected && e.target.dataset.armed === '1') { e.target.dataset.armed = ''; e.target.textContent = 'Delete'; } }, 5000);
+                return;
+            }
+            {
                 const button = e.target;
                 button.textContent = 'Deleting...';
                 button.disabled = true;

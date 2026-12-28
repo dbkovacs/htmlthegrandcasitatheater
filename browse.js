@@ -2,6 +2,11 @@
 import { onOurServices, searchMovies, movieDetails, availabilityTags, posterImg, esc, ratingBadge, contentNotes, historyRibbon } from './movie-lookup.js';
 import { toggleVote, myVotes } from './movie-votes.js';
 import { loadHistory, historyFor, fmtDate } from './movie-history.js';
+import { db, auth } from './firebase-config.js';
+import { doc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+let myUid = null;
+onAuthStateChanged(auth, (u) => { myUid = u ? u.uid : null; });
 
 const grid = document.getElementById('grid');
 const statusEl = document.getElementById('status');
@@ -59,7 +64,7 @@ function suggestedCard(m, e) {
             ${contentNotes(m)}
             <p class="text-xs text-gray-300 mt-2">Suggested by <span class="text-brand-gold">${esc(e.hostName || 'family')}</span></p>
             ${e.greeting ? `<p class="text-xs text-gray-400 italic line-clamp-2">"${esc(e.greeting)}"</p>` : ''}
-            <div class="mt-2" style="margin-top:auto;padding-top:.5rem">${voteButton(e.docId)}</div>
+            <div class="mt-2 space-y-1" style="margin-top:auto;padding-top:.5rem">${voteButton(e.docId)}${myUid && e.ownerUid === myUid ? `<button type="button" class="unsuggest-btn btn-velvet text-xs py-1 px-2 w-full" data-id="${esc(e.docId)}">Remove my suggestion</button>` : ''}</div>
         </div>`;
 }
 
@@ -85,6 +90,17 @@ async function loadSuggested() {
 }
 
 grid.addEventListener('click', async (e) => {
+    const rm = e.target.closest('.unsuggest-btn');
+    if (rm) {
+        if (rm.dataset.armed !== '1') { rm.dataset.armed = '1'; rm.textContent = 'Tap again to remove'; return; }
+        rm.disabled = true; rm.textContent = 'Removing...';
+        try {
+            await deleteDoc(doc(db, 'movies', rm.dataset.id));
+            history = history.filter(h => h.docId !== rm.dataset.id);
+            loadSuggested();
+        } catch (err) { console.error(err); rm.disabled = false; rm.dataset.armed = ''; rm.textContent = 'Could not remove'; }
+        return;
+    }
     const btn = e.target.closest('.vote-btn');
     if (!btn) return;
     btn.disabled = true;

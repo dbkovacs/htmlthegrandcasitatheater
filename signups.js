@@ -4,8 +4,9 @@
     Extension: .js
 */
 
-import { db } from './firebase-config.js';
-import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { db, auth } from './firebase-config.js';
+import { collection, addDoc, serverTimestamp, query, where, getDocs, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { searchMovies, movieDetails, availabilityTags, howWeWatch, posterImg, esc, ratingBadge, ratingMeaning, contentNotes, historyRibbon, isAdultRating } from './movie-lookup.js';
 import { loadHistory, historyFor, fmtDate } from './movie-history.js';
 let history = [];
@@ -165,19 +166,51 @@ window.addEventListener('touchend', () => {
 });
 
 
-// --- Up to 5 suggestions per household (counted on this device) ---
+// --- Up to 5 suggestions per device, with Remove for your own ---
+// Each suggestion records this device's anonymous sign-in id (ownerUid); the database rules let
+// that same id remove its own suggestion while it's still pending.
 const MAX_SUGGESTIONS = 5;
-const SUGG_KEY = 'casita.mySuggestionCount';
-function mySuggestionCount() { try { return parseInt(localStorage.getItem(SUGG_KEY), 10) || 0; } catch { return 0; } }
-function setMySuggestionCount(n) { try { localStorage.setItem(SUGG_KEY, String(n)); } catch { /* storage unavailable */ } }
-function applyLimit() {
-    const used = mySuggestionCount();
-    const note = document.getElementById('suggestion-count');
-    if (note) note.textContent = used >= MAX_SUGGESTIONS
-        ? "You've made all 5 suggestions. Thank you! Head to the movie page to vote."
-        : `You can suggest up to ${MAX_SUGGESTIONS} movies (${MAX_SUGGESTIONS - used} left).`;
-    if (used >= MAX_SUGGESTIONS) { submitButton.disabled = true; submitButton.classList.add('disabled'); }
+let mine = [];   // this device's pending suggestions
+
+async function ensureAuth() { if (!auth.currentUser) await signInAnonymously(auth); return auth.currentUser.uid; }
+
+async function loadMine() {
+    try {
+        const uid = await ensureAuth();
+        const snap = await getDocs(query(collection(db, 'movies'), where('ownerUid', '==', uid), where('status', '==', 'pending')));
+        mine = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch (err) { console.error('Could not load your suggestions:', err); mine = []; }
+    renderMine();
 }
+
+function renderMine() {
+    const box = document.getElementById('my-suggestions');
+    const note = document.getElementById('suggestion-count');
+    const used = mine.length;
+    if (note) note.textContent = used >= MAX_SUGGESTIONS
+        ? "You've made all 5 suggestions. Remove one below to suggest a different movie."
+        : `You can suggest up to ${MAX_SUGGESTIONS} movies (${MAX_SUGGESTIONS - used} left).`;
+    submitButton.disabled = used >= MAX_SUGGESTIONS;
+    submitButton.classList.toggle('disabled', used >= MAX_SUGGESTIONS);
+    if (!box) return;
+    box.innerHTML = used ? `
+        <p class="font-cinzel text-brand-gold mb-2">Your suggestions (${used} of ${MAX_SUGGESTIONS})</p>
+        ${mine.map(m => `
+            <div class="flex items-center gap-3 bg-black/30 border border-yellow-300/10 rounded-lg p-2">
+                ${posterImg(m.posterURL, m.movieTitle, 'w-8 h-12')}
+                <span class="flex-1 text-sm">${esc(m.movieTitle)}${m.movieYear ? ' <span class="text-gray-400">(' + esc(m.movieYear) + ')</span>' : ''}</span>
+                <button type="button" class="unsuggest-btn btn-velvet text-xs py-1 px-2" data-id="${esc(m.id)}">Remove</button>
+            </div>`).join('')}` : '';
+}
+
+document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.unsuggest-btn');
+    if (!btn) return;
+    if (btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.textContent = 'Tap again to remove'; return; }
+    btn.disabled = true; btn.textContent = 'Removing...';
+    try { await deleteDoc(doc(db, 'movies', btn.dataset.id)); await loadMine(); }
+    catch (err) { console.error(err); btn.disabled = false; btn.dataset.armed = ''; btn.textContent = 'Could not remove'; }
+});
 
 // --- Form Submission Logic ---
 if (form) {
@@ -216,10 +249,12 @@ if (form) {
                 });
             }
 
+            if (mine.length >= MAX_SUGGESTIONS) throw new Error('LIMIT');
+            signupData.ownerUid = await ensureAuth();
             await addDoc(collection(db, "movies"), signupData);
-            setMySuggestionCount(mySuggestionCount() + 1);
+            await loadMine();
 
-            const left = MAX_SUGGESTIONS - mySuggestionCount();
+            const left = MAX_SUGGESTIONS - mine.length;
             responseMessage.textContent = left > 0
                 ? `Success! Your movie has been submitted. You can suggest ${left} more.`
                 : 'Success! That was your 5th suggestion. Now go vote for your favorites!';
@@ -236,12 +271,14 @@ if (form) {
             
         } catch (error) {
             console.error('Error adding document: ', error);
-            responseMessage.textContent = 'Oops! Something went wrong. Please try again.';
+            responseMessage.textContent = error.message === 'LIMIT'
+                ? "You've already suggested 5 movies. Remove one to suggest another."
+                : 'Oops! Something went wrong. Please try again.';
             responseMessage.classList.add('text-red-400');
         } finally {
             submitButton.disabled = false;
             submitButton.textContent = 'Submit Movie Request';
-            applyLimit();
+            renderMine();
         }
     });
 }
@@ -255,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const initialX = bounds.left + initialPercent * bounds.width;
     updateThermostat(initialX);
 
-    applyLimit();
+    loadMine();
     // Set visible build timestamp
     if (timestampContainer) {
         timestampContainer.textContent = `Page loaded: ${new Date().toLocaleString()}`;
