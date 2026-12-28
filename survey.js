@@ -89,6 +89,20 @@ form.addEventListener('submit', async (e) => {
         form.classList.add('hidden');
         successDetail.textContent = `We have ${name} (${headcount}) down for ${availableDays.map(dayLabel).join(', ')}, with ${dayLabel(preferred)} as your favorite.`;
         successBox.classList.remove('hidden');
+        // Remember this household on this device so voting on the browse page doesn't ask again.
+        try {
+            localStorage.setItem('casita.familyPhone', JSON.stringify(phone));
+            localStorage.setItem('casita.householdName', JSON.stringify(name));
+        } catch { /* storage unavailable */ }
+        let left = 5;
+        const note = document.getElementById('redirect-note');
+        const tick = () => {
+            if (left <= 0) { window.location.href = 'browse.html?from=survey'; return; }
+            note.textContent = `Taking you there in ${left}...`;
+            left--;
+            setTimeout(tick, 1000);
+        };
+        tick();
     } catch (err) {
         console.error('Survey save failed:', err);
         if (err.code === 'permission-denied') {

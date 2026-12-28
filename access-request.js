@@ -3,7 +3,7 @@
 // Used by every page that checks phone numbers against the family list (survey, Santa signup).
 // Requests land in the accessRequests collection; David approves them on admin_survey.html.
 import { db, auth } from './firebase-config.js';
-import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { collection, doc, writeBatch, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 export function cleanPhone(v) {
@@ -76,9 +76,14 @@ function build() {
         btn.textContent = 'Sending...';
         try {
             if (!auth.currentUser) await signInAnonymously(auth);
-            await addDoc(collection(db, 'accessRequests'), {
+            // Save the request and bump the public counter together. The counter holds only a count and a
+            // time (no names or numbers); a scheduled check uses it to tell David a new request came in.
+            const batch = writeBatch(db);
+            batch.set(doc(collection(db, 'accessRequests')), {
                 phone, familyName, carAnswer, status: 'new', createdAt: serverTimestamp(),
             });
+            batch.set(doc(db, 'meta', 'accessRequests'), { count: increment(1), lastAt: serverTimestamp() }, { merge: true });
+            await batch.commit();
             $('ar-form-view').classList.add('hidden');
             $('ar-sent-view').classList.remove('hidden');
         } catch (e) {

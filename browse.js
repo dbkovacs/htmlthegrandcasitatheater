@@ -183,6 +183,23 @@ familyChip.addEventListener('click', () => {
 const ts = document.getElementById('build-timestamp');
 if (ts) ts.textContent = `Build: ${new Date().toLocaleString()}`;
 // Load our movie-night history first so posters can show WATCHED / COMING UP banners.
-loadHistory().then(h => { history = h; load(true); });
+// Arriving from the survey: say thanks and open the Suggested view so they can vote right away.
+const fromSurvey = new URLSearchParams(location.search).get('from') === 'survey';
+if (fromSurvey) {
+    let who = '';
+    try { who = JSON.parse(localStorage.getItem('casita.householdName') || '""'); } catch { /* ignore */ }
+    const w = document.getElementById('welcome');
+    w.innerHTML = `<p class="font-cinzel text-xl text-brand-gold">Thanks${who ? ', ' + esc(who) : ''}! Your nights are saved.</p>
+        <p class="text-sm text-gray-300 mt-1">Vote for the movies already suggested below, or search for one of your own and tap "Suggest This". Your phone number is remembered, so voting is one tap.</p>`;
+    w.classList.remove('hidden');
+}
+loadHistory().then(h => {
+    history = h;
+    if (fromSurvey && h.some(e => e.status === 'pending')) {
+        sort = 'suggested';
+        sortChips.forEach(b => b.classList.toggle('active', b.dataset.sort === 'suggested'));
+    }
+    load(true);
+});
 
 /* Build Timestamp: 12/28/2026, 12:40:00 PM MST */

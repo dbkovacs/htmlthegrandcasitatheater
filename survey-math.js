@@ -7,8 +7,6 @@ export const DAYS = [
     { code: 'wed', label: 'Wednesday' },
     { code: 'thu', label: 'Thursday' },
     { code: 'fri', label: 'Friday' },
-    { code: 'sat', label: 'Saturday' },
-    { code: 'sun', label: 'Sunday' },
 ];
 
 export const DAY_CODES = DAYS.map(d => d.code);

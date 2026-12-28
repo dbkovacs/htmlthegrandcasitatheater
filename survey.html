@@ -38,7 +38,9 @@
                 <h2 class="font-cinzel text-3xl text-brand-gold">Thank you!</h2>
                 <p class="text-gray-300 mt-3" id="success-detail"></p>
                 <p class="text-gray-400 text-sm mt-4">Plans changed? You can come back and answer again any time; your new answer replaces the old one.</p>
-                <a href="index.html" class="btn-velvet mt-6 inline-block">Back to Main Page</a>
+                <p class="text-brand-gold mt-6">Next: suggest a movie or vote on what others picked.</p>
+                <a href="browse.html?from=survey" id="go-browse" class="btn-velvet primary mt-3 inline-block">Pick Movies Now</a>
+                <p id="redirect-note" class="text-xs text-gray-500 mt-3"></p>
             </div>
 
             <form id="survey-form" class="space-y-8" novalidate>
@@ -65,13 +67,13 @@
                 <div>
                     <p class="block text-sm font-medium text-gray-300 mb-1 font-cinzel tracking-wider">Step 1: Every night you <span class="text-brand-gold">could</span> come</p>
                     <p class="text-xs text-gray-400 mb-3">Pick all that work, even if they're not your favorite. More nights means more matches.</p>
-                    <div id="available-days" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+                    <div id="available-days" class="grid grid-cols-5 gap-2"></div>
                 </div>
 
                 <div>
                     <p class="block text-sm font-medium text-gray-300 mb-1 font-cinzel tracking-wider">Step 2: Your <span class="text-brand-gold">favorite</span> night</p>
                     <p class="text-xs text-gray-400 mb-3">Pick one from the nights you chose above.</p>
-                    <div id="preferred-days" class="grid grid-cols-4 sm:grid-cols-7 gap-2"></div>
+                    <div id="preferred-days" class="grid grid-cols-5 gap-2"></div>
                 </div>
 
                 <div class="border-t border-yellow-300/10 pt-6">

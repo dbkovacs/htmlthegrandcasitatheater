@@ -53,4 +53,17 @@
         || (request.auth != null && resource.data.phone in get(/databases/$(database)/documents/settings/auction).data.approvedNumbers);
     }
 
-// Build Timestamp: 12/28/2026, 1:05:00 PM MST
+    // --- Public join-request counter (count + time only), bumped with each join request ---
+    match /meta/{docId} {
+      allow read: if docId == 'accessRequests';
+      allow create: if docId == 'accessRequests' && request.auth != null
+        && request.resource.data.keys().hasOnly(['count', 'lastAt'])
+        && request.resource.data.count == 1
+        && request.resource.data.lastAt == request.time;
+      allow update: if docId == 'accessRequests' && request.auth != null
+        && request.resource.data.keys().hasOnly(['count', 'lastAt'])
+        && request.resource.data.count == resource.data.count + 1
+        && request.resource.data.lastAt == request.time;
+    }
+
+// Build Timestamp: 12/28/2026, 1:15:00 PM MST
