@@ -1,7 +1,7 @@
 /* /api/on-our-services.js */
 // GET /api/on-our-services?page=1&genre=35&service=netflix
 // Popular movies included with at least one of our subscriptions (US).
-const { tmdb, providersFor, basic, send, fail, ourProviderIds } = require('./_tmdb');
+const { tmdb, providersFor, basic, send, fail, ourProviderIds, OUR_SERVICES } = require('./_tmdb');
 
 module.exports = async (req, res) => {
     try {
@@ -23,10 +23,18 @@ module.exports = async (req, res) => {
             language: 'en-US',
             page: String(page),
         });
-        const results = await Promise.all((data.results || []).map(basic).map(async m => {
+        const checked = await Promise.all((data.results || []).map(basic).map(async m => {
             try { return { ...m, availability: await providersFor(m.id) }; }
             catch { return { ...m, availability: null }; }
         }));
+        // TMDB's discover filter is loose: a movie that is merely rentable on one of these providers
+        // (e.g. the Apple TV store) and streaming somewhere else (e.g. HBO Max) can slip through.
+        // Keep only movies actually included with our subscriptions (and with the chosen service).
+        const wanted = service ? (OUR_SERVICES.find(s => s.key === service) || {}).label : null;
+        const results = checked.filter(m => {
+            const inc = (m.availability && m.availability.included) || [];
+            return wanted ? inc.includes(wanted) : inc.length > 0;
+        });
         send(res, 200, {
             page,
             totalPages: Math.min(data.total_pages || 0, 20),

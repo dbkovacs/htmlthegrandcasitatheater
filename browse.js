@@ -37,6 +37,8 @@ async function load(reset) {
         page = data.page;
         totalPages = data.totalPages;
         grid.insertAdjacentHTML('beforeend', (data.results || []).map(card).join(''));
+        // A page can come back empty after filtering out titles not on our services; keep going.
+        if (grid.children.length < 10 && page < totalPages) { loading = false; return load(false); }
         statusEl.textContent = grid.children.length ? '' : 'Nothing found for that combination.';
         if (page < totalPages) moreBtn.classList.remove('hidden');
     } catch (err) {
