@@ -1,0 +1,137 @@
+<!-- /ai.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>How This Site Was Built - The Grand Casita Theater</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="layout-styles.css">
+    <style>
+        .step { display: grid; grid-template-columns: 2.25rem 1fr; gap: .75rem; }
+        .step-num { width: 2.25rem; height: 2.25rem; border-radius: 9999px; background: rgba(252,211,77,.15); border: 1px solid rgba(252,211,77,.45); color: #fcd34d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; }
+        .ask { color: #fde68a; font-style: italic; }
+        .did { color: #d1d5db; }
+        .tag { display: inline-block; font-size: .7rem; padding: .1rem .5rem; border-radius: 9999px; border: 1px solid rgba(252,211,77,.35); color: #fcd34d; margin-right: .25rem; }
+        h2.section { font-family: 'Cinzel', serif; color: #fcd34d; font-size: 1.6rem; margin: 2.5rem 0 1rem; }
+        .card { background: rgba(0,0,0,.3); border: 1px solid rgba(252,211,77,.15); border-radius: .75rem; padding: 1rem; }
+        .card h3 { font-family: 'Cinzel', serif; color: #fcd34d; font-size: 1.05rem; }
+        .card p, .card li { color: #d1d5db; font-size: .9rem; }
+        code.file { font-size: .8rem; color: #fcd34d; background: rgba(0,0,0,.4); padding: .05rem .35rem; border-radius: .25rem; }
+    </style>
+</head>
+<body class="bg-brand-dark text-white">
+    <div class="container mx-auto px-4 py-8 md:py-16 max-w-4xl">
+        <header class="text-center mb-8">
+            <h1 class="font-cinzel text-4xl md:text-6xl text-brand-gold text-shadow">How This Site Was Built</h1>
+            <p class="text-lg text-gray-300 mt-2">David and an AI assistant, working together in plain English</p>
+        </header>
+
+        <!-- Family check -->
+        <section id="gate" class="max-w-sm mx-auto bg-brand-card p-6 rounded-2xl border-2 border-yellow-300/30 space-y-3">
+            <h2 class="font-cinzel text-2xl text-brand-gold text-center">Family Only</h2>
+            <p class="text-sm text-gray-300 text-center">Enter the phone number on the family list to read this page.</p>
+            <input type="tel" id="gate-phone" inputmode="numeric" placeholder="Your family phone number"
+                class="w-full bg-black/30 border border-yellow-300/20 text-white rounded-lg p-3 focus:ring-2 focus:ring-yellow-300">
+            <p id="gate-msg" class="text-sm text-center min-h-[1.25rem] text-gray-400"></p>
+            <button type="button" id="gate-ok" class="btn-velvet primary w-full">Show Me</button>
+        </section>
+
+        <main id="ai-content" class="hidden">
+            <div class="card">
+                <p class="text-base">This site was rebuilt for the return of family movie night by <strong class="text-brand-gold">David</strong> working with <strong class="text-brand-gold">Claude</strong>, an AI assistant made by Anthropic. David described what he wanted in everyday words. Claude wrote the code, set up the online services, clicked through the setup screens in David's browser, tested every page like a visitor would, and published the changes. David reviewed each step and made the calls.</p>
+                <p class="mt-3">Most of the work happened over December 27&ndash;29, 2026. The Santa photo sign-up and the auction pages were added earlier; this page focuses on the movie-night relaunch.</p>
+            </div>
+
+            <h2 class="section">How Movie Night Works Now</h2>
+            <ol class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <li class="card"><h3>1. Survey</h3><p>Pick every weeknight you can make, plus one favorite. Doors open 5:30, movie at 6:30.</p></li>
+                <li class="card"><h3>2. Pick up to 5</h3><p>Suggest movies, or add your name to ones already suggested. Only movies we can stream, rent or buy show up.</p></li>
+                <li class="card"><h3>3. David schedules</h3><p>He sees the best nights and the most-picked movies, then picks the movie and night.</p></li>
+                <li class="card"><h3>4. Reserve</h3><p>The invitation goes up on the main page and everyone reserves a spot.</p></li>
+            </ol>
+
+            <h2 class="section">What David Asked, and What Claude Did</h2>
+            <p class="text-sm text-gray-400 mb-4">David's requests are shortened and simplified. Each one became real changes to the site.</p>
+            <div id="steps" class="space-y-4"></div>
+
+            <h2 class="section">Services the Site Uses</h2>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div class="card"><h3>Claude (Anthropic)</h3><p>The AI that wrote and tested the code, set up the services, and published each change. It also runs an hourly check that sends David a phone alert when someone asks to join the family list (8 am to 9 pm only).</p></div>
+                <div class="card"><h3>GitHub</h3><p>Stores every file of the site. Each change is saved as a numbered "commit," so any version can be looked at or undone.</p></div>
+                <div class="card"><h3>Vercel</h3><p>Hosts casitatheater.com. Every saved change on GitHub rebuilds the site automatically, with a private preview copy for testing before going live. It also runs the site's small server programs and keeps the movie-database key secret.</p></div>
+                <div class="card"><h3>Firebase (Google)</h3><p>The database: movies, reservations, survey answers, picks and join requests. It also handles sign-in (a quiet anonymous sign-in for family, Google sign-in for David) and stores uploaded posters and Santa photos. Its security rules check phone numbers against the family list.</p></div>
+                <div class="card"><h3>TMDB (The Movie Database)</h3><p>Movie search, posters, trailers, ratings, content keywords, and which services carry each movie.</p></div>
+                <div class="card"><h3>JustWatch</h3><p>Where each movie is streaming, renting or for sale, delivered through TMDB.</p></div>
+                <div class="card"><h3>IMDb Parents Guide &amp; FilmRatings.com</h3><p>Where David copies the official rating reason, like "Rated PG for rude humor and action."</p></div>
+                <div class="card"><h3>YouTube</h3><p>Movie trailers.</p></div>
+                <div class="card"><h3>Tailwind CSS &amp; Google Fonts</h3><p>The look: the dark red velvet theater style and the Cinzel marquee lettering.</p></div>
+                <div class="card"><h3>flatpickr</h3><p>The calendar date picker David uses to set show dates.</p></div>
+                <div class="card"><h3>Google Analytics</h3><p>Simple visit counts.</p></div>
+                <div class="card"><h3>NocoDB (on David's home server)</h3><p>David's own list of paid streaming services. Claude read it once to learn our services: Netflix, Prime Video, Disney+, Hulu, Apple TV+, Paramount+ and Peacock. The site isn't connected to it.</p></div>
+            </div>
+
+            <h2 class="section">The Building Blocks</h2>
+            <p class="text-sm text-gray-400 mb-4">What each piece of code does, in plain words.</p>
+            <div class="space-y-3">
+                <div class="card"><h3>Pages</h3><ul class="list-disc pl-5 space-y-1">
+                    <li><code class="file">survey.html</code> Code that collects your available nights and favorite night, checks your phone against the family list, then sends you on to pick movies.</li>
+                    <li><code class="file">browse.html</code> Code that shows movies on our services, searches any movie, filters by year, genre, service or family-friendly, and lets you suggest or pick up to 5.</li>
+                    <li><code class="file">index.html</code> Code that shows the current invitation, what's coming up, what's been suggested, and past movie nights.</li>
+                    <li><code class="file">reservations.html</code> Code to reserve seats for a movie night.</li>
+                    <li><code class="file">admin.html</code> David's page to approve or decline suggestions, set the date, theater temp and official rating reason, and edit past nights.</li>
+                    <li><code class="file">admin_survey.html</code> Code that works out the best single night and best pair of nights, and handles requests to join the family list.</li>
+                    <li><code class="file">santa-signup.html</code> and <code class="file">auction.html</code> The Santa photo sign-up and the family auction.</li>
+                </ul></div>
+                <div class="card"><h3>Behind the scenes</h3><ul class="list-disc pl-5 space-y-1">
+                    <li><code class="file">picks.js</code> Code to suggest a movie or add your name to one, keep your count to 5, and remove your own picks.</li>
+                    <li><code class="file">movie-lookup.js</code> Code to draw movie cards: posters, rating badges, where to watch, and the heads-up icons.</li>
+                    <li><code class="file">content-icons.js</code> Twelve small icons that explain a rating (violence, language, scary scenes and so on), plus code that reads an official rating reason and picks the matching icons.</li>
+                    <li><code class="file">movie-history.js</code> Code that spots movies we've already watched or scheduled, even when an old title was typed a little differently, so they get WATCHED or COMING UP banners.</li>
+                    <li><code class="file">access-request.js</code> The pop-up for a number that isn't on the family list: try again, or ask to be added (with a family-only question).</li>
+                    <li><code class="file">admin-auth.js</code> Code that decides who is an admin by asking the database, so no admin email address appears in the site's code.</li>
+                    <li><code class="file">survey-math.js</code> The math for best night and best pair of nights.</li>
+                </ul></div>
+                <div class="card"><h3>Small server programs (Vercel, in the <code class="file">api</code> folder)</h3><ul class="list-disc pl-5 space-y-1">
+                    <li><strong>Movie search</strong>: code to search TMDB and keep only movies we can stream, rent or buy.</li>
+                    <li><strong>Movie details</strong>: code to get a movie's rating, trailer, runtime, tagline and content keywords.</li>
+                    <li><strong>On our services</strong>: code to list popular movies included with our services, by year or genre, with a family-friendly filter.</li>
+                    <li><strong>Request status</strong>: code that reports how many join requests have come in, and when, without any names or numbers. The hourly alert check uses it.</li>
+                    <li>A shared helper that matches TMDB's provider names to our seven services and turns movie keywords into heads-up icons.</li>
+                </ul></div>
+                <div class="card"><h3>Database rules (Firebase)</h3><ul class="list-disc pl-5 space-y-1">
+                    <li>Survey answers, picks and Santa sign-ups only save when the phone number is on the family list.</li>
+                    <li>Phone numbers are never readable by visitors. Picks are public only as first names.</li>
+                    <li>Only David can approve, decline or edit movies, or see join requests.</li>
+                    <li>You can remove your own pick while it's still waiting.</li>
+                </ul></div>
+                <div class="card"><h3>Site settings</h3><ul class="list-disc pl-5 space-y-1">
+                    <li>Going to casitatheater.com opens the survey first.</li>
+                    <li>The old "Pick a Movie" sign-up page now opens the Suggested movies instead.</li>
+                    <li>The movie-database key is a secret setting on Vercel, never in the page code.</li>
+                </ul></div>
+            </div>
+
+            <h2 class="section">Devices and Connections</h2>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <div class="card"><h3>David's PC (Chrome)</h3><p>Claude worked in David's own Chrome browser to click through the Firebase, Vercel and TMDB setup screens, publish database rules, and test pages as a visitor.</p></div>
+                <div class="card"><h3>Claude's workspace</h3><p>A private cloud computer where Claude wrote the code, ran checks on it, and sent the changes to GitHub.</p></div>
+                <div class="card"><h3>David's phone</h3><p>Gets a push alert from Claude when someone asks to join the family list.</p></div>
+                <div class="card"><h3>David's home server</h3><p>Runs NocoDB, where David keeps his streaming subscriptions. Read once for setup, not linked to the site.</p></div>
+            </div>
+
+            <p class="text-xs text-gray-500 mt-10 text-center">This page is for family. The phone check keeps it out of casual view, but it isn't a vault, so nothing private (keys, addresses, phone numbers or emails) is on it.</p>
+        </main>
+
+        <footer class="text-center p-4 text-xs text-gray-400 mt-8">
+            <p><a href="index.html" class="hover:text-yellow-300">Back to Main Page</a></p>
+        </footer>
+    </div>
+    <script type="module" src="ai.js"></script>
+</body>
+</html>
+<!-- Build Timestamp: 12/29/2026, 8:40:00 AM MST -->

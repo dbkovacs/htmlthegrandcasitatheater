@@ -268,7 +268,7 @@ if (fromSurvey) {
     w.classList.remove('hidden');
 }
 // Anonymous sign-in gives this device an id, so it can see and remove its own picks.
-if (!auth.currentUser) signInAnonymously(auth).catch(err => console.warn('Anonymous sign-in failed:', err));
+(async () => { await auth.authStateReady?.(); if (!auth.currentUser) await signInAnonymously(auth); })().catch(err => console.warn('Anonymous sign-in failed:', err));
 Promise.all([loadHistory(), loadFans()]).then(([h, f]) => {
     history = h;
     fans = f;

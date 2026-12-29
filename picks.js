@@ -21,6 +21,7 @@ export function me() { return { phone: read(PHONE_KEY, ''), firstName: read(NAME
 export function forgetName() { store(NAME_KEY, ''); }
 
 export async function ensureAuth() {
+    await auth.authStateReady?.();   // let a returning visitor's sign-in load first
     if (!auth.currentUser) await signInAnonymously(auth);
     return auth.currentUser.uid;
 }

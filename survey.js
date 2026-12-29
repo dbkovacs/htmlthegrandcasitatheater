@@ -75,6 +75,7 @@ form.addEventListener('submit', async (e) => {
     submitButton.textContent = 'Sending...';
 
     try {
+        await auth.authStateReady?.();
         if (!auth.currentUser) await signInAnonymously(auth);
         const availableDays = DAYS.map(d => d.code).filter(c => selected.has(c));
         // Document ID is the family phone. The database rules check it against the family list,

@@ -75,6 +75,7 @@ function build() {
         btn.disabled = true;
         btn.textContent = 'Sending...';
         try {
+            await auth.authStateReady?.();
             if (!auth.currentUser) await signInAnonymously(auth);
             // Save the request and bump the public counter together. The counter holds only a count and a
             // time (no names or numbers); a scheduled check uses it to tell David a new request came in.
