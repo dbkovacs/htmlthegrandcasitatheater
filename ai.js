@@ -50,11 +50,44 @@ const STEPS = [
      'Made suggesting one tap on the browse page ("Suggest This", or "Pick This Too" to add your name), asked for a first name once, put names on the SUGGESTED banners, and added Theater Temp to David\'s approval card.', ['Firebase']],
     ['Build a page telling visitors how this site was built.',
      'Built this page, behind the family phone check, and linked it from the footer of every page.', []],
+    ["Add a quick list at the top for people who won't read the whole page.",
+     'Added the "At a Glance" list you see at the top.', []],
 ];
+
+// Counted from the site's code history for the movie-night relaunch (Dec 27-29, 2026).
+const FACTS = {
+    messages: 31,        // everything David typed, including short replies like "yes"
+    updates: 19,         // saved and published changes (GitHub commits)
+    linesAdded: '2,300', // lines of code added
+    newFiles: 20,        // 4 pages, 11 scripts, 5 server programs
+    pages: 4, scripts: 11, serverPrograms: 5,
+    ruleSections: 6,     // new database security rule sections
+    icons: 12,           // rating-reason icons
+    footerPages: 15,     // pages with the link to this one
+};
 
 const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+function renderGlance() {
+    const services = document.querySelectorAll('#services > .card').length;
+    const devices = document.querySelectorAll('#devices > .card').length;
+    const f = FACTS;
+    const items = [
+        `<strong>${f.messages}</strong> messages from David, boiled down to <strong>${STEPS.length}</strong> main requests below`,
+        `<strong>3</strong> days of work, December 27&ndash;29, 2026`,
+        `<strong>${f.updates}</strong> published updates, about <strong>${f.linesAdded}</strong> lines of code added`,
+        `<strong>${f.newFiles}</strong> new pieces of code: ${f.pages} pages, ${f.scripts} scripts, ${f.serverPrograms} small server programs`,
+        `<strong>${f.ruleSections}</strong> new database security rules (all about checking the family phone list)`,
+        `<strong>${services}</strong> outside services (hosting, database, movie data and more)`,
+        `<strong>${devices}</strong> devices and connections (David's PC, phone and home server, plus Claude's workspace)`,
+        `<strong>${f.icons}</strong> small icons explaining movie ratings`,
+        `<strong>1</strong> AI assistant (Claude) writing the code, with David making every call`,
+    ];
+    document.getElementById('glance').innerHTML = items.map(i => `<li>${i}</li>`).join('');
+}
+
 function render() {
+    renderGlance();
     document.getElementById('steps').innerHTML = STEPS.map(([ask, did, tags], i) => `
         <div class="card step">
             <div class="step-num">${i + 1}</div>
